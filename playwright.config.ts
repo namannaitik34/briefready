@@ -15,5 +15,5 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: url ? undefined : { command: `npx next start -p ${port}`, port, env: { ANTHROPIC_API_KEY: "", OLLAMA_URL: "" }, reuseExistingServer: false },
+  webServer: url ? undefined : { command: `npx next start -p ${port}`, port, env: { ADAPTION_API_KEY: "", ANTHROPIC_API_KEY: "", OLLAMA_URL: "" }, reuseExistingServer: false },
 });

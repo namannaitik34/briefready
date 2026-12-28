@@ -29,6 +29,7 @@ describe("masking", () => {
 
 describe("review route", () => {
   it("rejects bad input", async () => {
+    vi.stubEnv("ADAPTION_API_KEY", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect((await send("not json")).status).toBe(400);
     expect((await send({ message: "hi" })).status).toBe(400);
@@ -37,12 +38,14 @@ describe("review route", () => {
   });
 
   it("falls back to the rules when no AI is set up", async () => {
+    vi.stubEnv("ADAPTION_API_KEY", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("OLLAMA_URL", "");
     expect(await (await send({ message: "Need a website for my shop" })).json()).toMatchObject({ mode: "basic", why: "not_set_up" });
   });
 
   const withModel = (answer: () => Promise<Response>) => {
+    vi.stubEnv("ADAPTION_API_KEY", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("OLLAMA_URL", "http://127.0.0.1:1");
     vi.stubEnv("OLLAMA_MODEL", "test");
@@ -56,6 +59,25 @@ describe("review route", () => {
     const body = await (await send({ message: "Need 5 pages. Call 98765 43210" })).json();
     expect(body).toMatchObject({ mode: "ai", candidates: [{ quote: "5 pages" }] });
     expect(JSON.stringify(f.mock.calls)).not.toContain("98765");
+  });
+
+  it("reads an Adaption reply, and refuses one that was cut off", async () => {
+    const content = '{"items":[{"quote":"5 pages","topic":"pages","kind":"fact"}]}';
+    const answer = (finish_reason: string) => async () => Response.json({ choices: [{ finish_reason, message: { content } }] });
+    const f = withModel(answer("stop"));
+    vi.stubEnv("ADAPTION_API_KEY", "test-key");
+    vi.stubEnv("ADAPTION_MODEL", "test-model");
+    expect(await (await send({ message: "Need 5 pages. Call 98765 43210" })).json()).toMatchObject({ mode: "ai", candidates: [{ quote: "5 pages" }] });
+    expect(JSON.stringify(f.mock.calls)).not.toContain("98765");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    f.mockImplementation(answer("length"));
+    expect(await (await send({ message: "Need a website for my shop" })).json()).toMatchObject({ mode: "basic", why: "failed" });
+  });
+
+  it("says the AI is busy when the provider limits requests", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    withModel(async () => new Response("slow down", { status: 429 }));
+    expect(await (await send({ message: "Need a website for my shop" })).json()).toMatchObject({ mode: "basic", why: "busy" });
   });
 
   it.each([

@@ -17,7 +17,7 @@ npm run dev
 
 Open http://localhost:3000. No key is needed: without an AI model, the built-in rules read the message and the page says so.
 
-To add an AI model, copy `.env.example` to `.env.local` and fill in the Claude API lines, or the Ollama lines for a local model.
+To add an AI model, copy `.env.example` to `.env.local` and fill in the lines for one provider: Adaption, the Claude API, or Ollama for a local model.
 
 ## How it works
 

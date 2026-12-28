@@ -11,7 +11,8 @@ export interface Usage {
 export type Proposal = { candidates: Candidate[]; usage?: Usage };
 
 /** Which AI is set up. Null means the pattern rules work alone. */
-export function provider(env: NodeJS.ProcessEnv = process.env): "claude" | "ollama" | null {
+export function provider(env: NodeJS.ProcessEnv = process.env): "adaption" | "claude" | "ollama" | null {
+  if (env.ADAPTION_API_KEY && env.ADAPTION_MODEL) return "adaption";
   if (env.ANTHROPIC_API_KEY && env.ANTHROPIC_MODEL) return "claude";
   if (env.OLLAMA_URL && env.OLLAMA_MODEL) return "ollama";
   return null;
@@ -19,9 +20,33 @@ export function provider(env: NodeJS.ProcessEnv = process.env): "claude" | "olla
 
 export function propose(message: string, env: NodeJS.ProcessEnv = process.env): Promise<Proposal> {
   const p = provider(env);
+  if (p === "adaption") return withAdaption(message, env.ADAPTION_API_KEY!, env.ADAPTION_MODEL!, env.ADAPTION_REASONING);
   if (p === "claude") return withClaude(message, env.ANTHROPIC_MODEL!);
   if (p === "ollama") return withOllama(message, env.OLLAMA_URL!, env.OLLAMA_MODEL!);
   return Promise.reject(new Error("No AI is set up"));
+}
+
+/** Open models hosted by Adaption, through its chat completions API. */
+export async function withAdaption(message: string, key: string, model: string, reasoning?: string): Promise<Proposal> {
+  const res = await fetch("https://api.prod.adaptionlabs.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    body: JSON.stringify({
+      model, temperature: 0, max_completion_tokens: 4000, store: false,
+      ...(reasoning && { reasoning_effort: reasoning }),
+      response_format: { type: "json_schema", json_schema: { name: "points", schema: SCHEMA, strict: true } },
+      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: userMessage(message) }],
+    }),
+  });
+  if (!res.ok) throw new Error(`Adaption answered ${res.status}`);
+  const body = await res.json();
+  const choice = body.choices?.[0];
+  if (choice?.finish_reason !== "stop") throw new Error(`Adaption stopped early: ${choice?.finish_reason}`);
+  return {
+    candidates: readCandidates(JSON.parse(choice.message.content)),
+    usage: { input: body.usage?.prompt_tokens ?? 0, output: body.usage?.completion_tokens ?? 0 },
+  };
 }
 
 export async function withClaude(message: string, model: string): Promise<Proposal> {

@@ -37,6 +37,7 @@ export async function POST(req: Request) {
     return reply({ mode: "ai", candidates });
   } catch (e) {
     console.error("AI review failed:", e instanceof Error ? e.name : "unknown error");
-    return reply({ mode: "basic", why: "failed", candidates: [] });
+    const busy = e instanceof Error && /\b429\b/.test(e.message);
+    return reply({ mode: "basic", why: busy ? "busy" : "failed", candidates: [] });
   }
 }
