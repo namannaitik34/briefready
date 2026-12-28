@@ -24,7 +24,11 @@ export interface Item {
   reason?: string;
   excluded?: boolean;
   changedByYou?: boolean;
-  /** Text aimed at the tool. Shown, but left out of questions, hours and brief. */
+  /** The other quote this one disagrees with. */
+  against?: string;
+  /** Ruled out by the client, but asked for elsewhere, so it is Unclear. */
+  ruledOut?: boolean;
+  /** Text aimed at the tool, or about some earlier job. Shown, but left out of questions, hours and brief. */
   ignored?: boolean;
 }
 
@@ -62,4 +66,6 @@ export interface Review {
   answers: Record<string, Answer>;
   hours: Record<string, Hours>;
   additions: { id: string; text: string }[];
+  /** The message asks for an app, a logo or something else the hours are not made for. */
+  notSite?: boolean;
 }

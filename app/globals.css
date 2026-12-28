@@ -107,6 +107,7 @@ mark.on { background: var(--tape); }
 .range { background: var(--ink); color: #fff; border-radius: var(--round); padding: 1.1rem 1.2rem 1.2rem; }
 .private { font-size: .85rem; color: var(--soft); }
 .range-now { font-size: 2.7rem; font-weight: 700; letter-spacing: -.04em; line-height: 1.12; color: var(--tape); margin: .4rem 0 .7rem; font-variant-numeric: tabular-nums; }
+.no-hours { font-size: 1.7rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; color: var(--tape); margin: .5rem 0 0; }
 .range-now span { font-size: 1.1rem; letter-spacing: 0; color: #fff; }
 .range .tape { height: 40px; font-size: .8rem; color: var(--ink); overflow: hidden; border: 0; border-radius: 3px; }
 .range .tape-now { border-inline-width: 2px; }

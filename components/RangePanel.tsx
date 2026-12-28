@@ -11,6 +11,15 @@ export function RangePanel({ outcome, first, change }: { outcome: Outcome; first
   const { low, high } = outcome.range;
   const gap = Math.round((high - low) * 10) / 10;
 
+  if (!outcome.site) return (
+    <section className="range" aria-labelledby="range-title">
+      <h2 id="range-title">Quote Range</h2>
+      <p className="no-hours">No hours for this one</p>
+      <p className="range-note">This does not read like a website project. The starter hours are made for websites, so a number here would be a guess.</p>
+      <button className="ghost" onClick={() => change((r) => ({ ...r, notSite: false }))}>It is a website, show hours</button>
+    </section>
+  );
+
   return (
     <section className="range" aria-labelledby="range-title">
       <div className="card-head">

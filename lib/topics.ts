@@ -93,7 +93,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "other_feature", title: "Feature", openTitle: "How this feature works", isFeature: true, hasDetail: true, open: h(1, 6),
-    question: "What should happen, step by step, when someone uses this?",
+    question: "What should this include, and how should it work?",
     hint: "any other thing the site must do or contain, such as a schedule or QR code",
   },
   {

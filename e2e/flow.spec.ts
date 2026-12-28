@@ -212,6 +212,31 @@ test("WhatsApp opens with the questions, and with the user's own edits", async (
   expect(await text(1)).toBe("Hi Asha & team, is 50% #1 fine?\nThanks");
 });
 
+test("a job that is not a website gets no hours, unless the freelancer says it is one", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("The client’s message").fill("We want a mobile app like Uber but for tractors. Driver app and customer app. Budget 4 lakh.");
+  await page.getByRole("button", { name: "Review this message" }).click();
+  await expect(page.getByText("No hours for this one")).toBeVisible();
+  await expect(range(page)).toHaveCount(0);
+  await expect(page.getByTestId("confirmed")).toContainText("4 lakh");
+  await expect(page.getByTestId("missing")).not.toContainText("Number of pages");
+  await expect(page.getByText("hours of doubt")).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("button", { name: "It is a website, show hours" }).click();
+  await expect(range(page)).toBeVisible();
+  await expect(page.getByTestId("missing")).toContainText("Number of pages");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(range(page)).toHaveCount(0);
+});
+
+test("a contradiction is shown as one question", async ({ page }) => {
+  await review(page, "Need an online store website. No online payment for now. Payment by Stripe must work at launch.");
+  await expect(page.getByTestId("unclear")).toContainText("Ruled out here, but the message also asks for “Stripe”");
+  const question = page.getByRole("listitem").filter({ hasText: "You ruled out “online payment” but also asked for “Stripe”. Which is right?" });
+  await question.getByRole("button", { name: "Not needed" }).click();
+  await expect(page.getByLabel("Brief text")).toHaveValue(/How payment works: Not needed \(Added by you\)/);
+});
+
 test("the page explains how the hours are worked out", async ({ page }) => {
   await review(page, BAKERY);
   await expect(page.getByText("never sets hours")).toHaveCount(0);

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReviewReply } from "@/app/api/review/route";
 import { decide } from "@/lib/decisions";
 import { mask } from "@/lib/mask";
-import { buildReview, looksLikeWebsite, MAX_LENGTH, MIN_LENGTH } from "@/lib/review";
+import { buildReview, MAX_LENGTH, MIN_LENGTH } from "@/lib/review";
 import type { Hours, Review } from "@/lib/types";
 import { Documents, type Drafts } from "./Documents";
 import { Points } from "./Points";
@@ -146,8 +146,8 @@ export function Workspace() {
                   , so only the built-in rules read this message. They can miss points, so read the message yourself too.</span>
                 </p>
               )}
-              {!looksLikeWebsite(work.review.message) && (
-                <p className="notice"><WarningIcon aria-hidden size={20} /><span>This version is made for website projects. The message does not mention a site, so the missing points may not fit.</span></p>
+              {!outcome.site && (
+                <p className="notice"><WarningIcon aria-hidden size={20} /><span>This version is made for website projects, and this message seems to ask for something else. The labels still hold, but no hours are shown and only general points are listed as missing.</span></p>
               )}
               <Points review={work.review} outcome={outcome} active={active} onPick={(id) => pick(id, "mark")} change={change} />
               <Questions review={work.review} outcome={outcome} change={change} />
@@ -155,7 +155,7 @@ export function Workspace() {
                 setDrafts={(drafts) => setWork((w) => w && { ...w, drafts })} />
             </div>
             {/* Phones only: the range stays in view while answering. Screen readers use the panel above. */}
-            <p className="mini" aria-hidden="true">Quote Range <strong>{outcome.range.low === outcome.range.high ? outcome.range.low : `${outcome.range.low} to ${outcome.range.high}`} hours</strong></p>
+            {outcome.site && <p className="mini" aria-hidden="true">Quote Range <strong>{outcome.range.low === outcome.range.high ? outcome.range.low : `${outcome.range.low} to ${outcome.range.high}`} hours</strong></p>}
           </div>
         </main>
       )}

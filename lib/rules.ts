@@ -36,6 +36,7 @@ const RULES: Rule[] = [
   { topic: "payments", kind: "fact", re: /\b(?:(?:upi|cards?|online)(?:\s*(?:,|and|&|or)\s*(?:upi|cards?|net ?banking))*\s+payments?|payment gateway|razorpay|stripe|paytm|phonepe|pay(?:ing)?\s+online|(?<!blood )donations?(?:\s+(?:page|site|button))?(?! (?:camp|drive))|(?:selling|sell)\s+tickets)\b/gi },
   { topic: "booking", kind: "fact", re: /\b(?:(?:online|table|appointment|room|class)\s+bookings?|book(?:ing)?\s+(?:an?\s+)?(?:appointments?|tables?|rooms?|slots?|classes|online)|appointments?|reservations?|bookings?(?:\s+(?:system|calendar|page))?)\b/gi },
   { topic: "login", kind: "fact", re: /\b(?:(?:user |customer |member |admin |student )?(?:log ?-?in|sign ?-?in)|(?:user|customer|student) accounts?|members?(?:hip)? area|admin (?:panel|dashboard|area)|dashboard)\b/gi },
+  { topic: "login", kind: "fact", re: /\b(?:(?:private|secure)\s+(?:(?:password|client|photo|online|student|member|image|customer)(?:[- ]protected)?\s+){0,2}(?:galler(?:y|ies)|albums?|section|portal|folders?|pages?)|password(?:[- ]protected)?\s+(?:(?:client|photo|online)\s+)?(?:galler(?:y|ies)|albums?|area|section|pages?|folders?)|members?[- ]only\s+(?:\w+\s+)?(?:area|section|pages?|content|galler(?:y|ies))|(?:client|customer|member|student|parent|staff|vendor|patient)s?\s+portal)\b/gi },
   { topic: "blog", kind: "fact", re: /\b(?:blog|news section|articles? section)\b/gi },
   { topic: "gallery", kind: "fact", re: /\b(?:(?:photo|image)\s+)?gallery\b/gi },
   { topic: "languages", kind: "fact", re: new RegExp(`\\b(?:${LANG})\\s*(?:(?:,|and|&|aur|/|\\+)\\s*(?:and\\s+)?(?:${LANG})\\s*)+(?:both|dono)?|\\b(?:multi-?lingual|bilingual)\\b`, "gi") },
@@ -45,7 +46,7 @@ const RULES: Rule[] = [
   { topic: "seo", kind: "fact", re: new RegExp(`\\b${SEO}`, "gi") },
 
   // Style: never specific enough to confirm
-  { topic: "design", kind: "vague", re: new RegExp(`(?<!\\b(?:seo|search engine)[ -])\\b(?:(?:very|really|super|thoda|a bit)\\s+)?(?:${STYLE})(?:\\s*(?:,|and|&|aur|but)\\s*(?:${STYLE}))*(?:\\s+(?:look(?: and feel)?|design|feel|style|ui))?\\b`, "gi") },
+  { topic: "design", kind: "vague", re: new RegExp(`(?<!\\b(?:seo|search engine|mobile|phone)[ -])\\b(?:(?:very|really|super|thoda|a bit)\\s+)?(?:${STYLE})(?:\\s*(?:,|and|&|aur|but)\\s*(?:${STYLE}))*(?:\\s+(?:look(?: and feel)?|design|feel|style|ui))?\\b`, "gi") },
   { topic: "design", kind: "vague", re: /\b(?:something\s+)?(?:just\s+)?(?:like|jaise|similar to|inspired by|same as)\s+(?:the\s+)?(?:[A-Z][\w&-]*(?:\.[a-z]+)?)(?:\s+[A-Z][\w&-]*)*/g },
   { topic: "design", kind: "fact", re: /\b(?:(?:ready-?made|wordpress|shopify|existing|free|paid)\s+(?:theme|template)|figma(?:\s+(?:file|design))?)\b/gi },
   { topic: "brand", kind: "fact", re: /\b(?:(?:our|my|the)\s+)?(?:logo|brand (?:guide(?:lines)?|colou?rs))\b/gi },
@@ -61,12 +62,14 @@ const RULES: Rule[] = [
   // Time and money
   { topic: "deadline", kind: "fact", re: new RegExp(`\\b(?:(?:by|before|on|from)\\s+)?(?:the\\s+)?${DATE}`, "gi"), needs: DUE },
   { topic: "deadline", kind: "vague", re: new RegExp(`\\b(?:asap|as soon as possible|urgent(?:ly)?|very soon|soon|quick(?:ly)?|immediately|right away|jaldi(?: se)?|fast turnaround|before\\s+(?:[a-z]+\\s+){0,2}?(?:diwali|holi|eid|christmas|new year|wedding season|summer|monsoon|season|launch|festival)|(?:by |before )?(?:next|this)\\s+(?:week(?:end)?|month|year|(?:${DAY})day)|by\\s+(?:${DAY})day|(?:in|within)\\s+(?:\\d+|a|a few|a couple of|${NUMWORD})\\s+(?:days?|weeks?|months?)(?:\\s+from (?:today|now))?|(?:by )?(?:the )?end of (?:the |this )?(?:month|year|week))\\b`, "gi") },
-  { topic: "budget", kind: "fact", re: new RegExp(`(?:\\bbudget\\s+(?:is\\s+)?(?:of\\s+)?)?(?<![\\w])(?:(?:around|about|approx\\.?|roughly|under|up to|max(?:imum)?|between|from)\\s+)?(?:\\d[\\d,.]*\\s?(?:to|-|–|and)\\s?)?${MONEY}(?:\\s?(?:to|-|–|and)\\s?${MONEY})?(?:\\s+(?:max(?:imum)?|approx|or so))?`, "gi"), needs: /\b(?:budget|pay|spend|cost|charge|price|quote|under|within|max|fee|afford)\b/i },
+  { topic: "budget", kind: "fact", re: new RegExp(`(?:\\bbudget\\s+(?:is\\s+)?(?:of\\s+)?)?(?<![\\w])(?:(?:around|about|approx\\.?|roughly|under|up to|max(?:imum)?|between|from)\\s+)?(?:\\d[\\d,.]*\\s?(?:to|-|–|and)\\s?)?${MONEY}(?:\\s?(?:to|-|–|and)\\s?${MONEY})?(?:\\s+(?:max(?:imum)?|approx|or so))?`, "gi"), needs: /\b(?:budget|pay|spend|cost|charge|price|quote|under|within|max|fee|afford|set aside|allocated)\b|(?:\/|\bper |\ban )\s?(?:hour|hr)\b/i },
   { topic: "budget", kind: "fact", re: /\b(?:under|within|up to|max(?:imum)?|budget(?: is)?(?: of)?)\s+\d{1,3}(?:,\d{2,3})+\b(?!\s*(?:products?|items|people|users|pages))/gi },
+  { topic: "budget", kind: "fact", re: /\b(?:pay|paid|paying|spend|spent|quoted|charged|cost)\s+(?:(?:us|me|you|them|up to|around|about)\s+)?\d{1,3}(?:,\d{2,3})+\b(?!\s*(?:products?|items|people|users|pages))/gi },
+  { topic: "budget", kind: "vague", re: /\b(?:(?:i|we)\s+)?(?:haven['’]?t|have not)\s+(?:yet\s+)?(?:decided|fixed|set|finali[sz]ed)\s+(?:on\s+)?(?:(?:a|the|our|my)\s+)?budget\b/gi },
   { topic: "budget", kind: "vague", re: /\b(?:(?:my |our |the )?budget\s+(?:is\s+)?(?:a bit |very |quite )?(?:flexible|kam|not an issue|low|tight|small|open|not fixed|limited|no issue)|(?:flexible|low|small|tight|limited)\s+budget|reasonable (?:price|rate|cost)|cheap(?:est)?|affordable|best price|good price|kam budget)\b/gi },
 
   // Purpose
-  { topic: "business", kind: "fact", re: /\bfor\s+(?:my|our|an?|the)\s+(?!(?:new\s+)?(?:web ?)?(?:site|website|page|app|price|time)\b)(?:(?!(?:with|that|which|where|so|and|to|who|by|please)\b)[\w’'&-]+)(?:\s+(?!(?:with|that|which|where|so|and|to|who|by|please)\b)[\w’'&-]+){0,5}/gi, needs: /\b(?:site|website|page|store|shop|app|portal)\b/i },
+  { topic: "business", kind: "fact", re: /\bfor\s+(?:my|our|an?|the)\s+(?!(?:new\s+)?(?:web ?)?(?:site|website|page|app|price|time)\b)(?:(?!(?:with|that|which|where|so|and|to|who|by|please)\b)[\w’'&-]+)(?:\s+(?!(?:with|that|which|where|so|and|to|who|by|please|asap|urgent(?:ly)?|how|budget)\b)[\w’'&-]+){0,5}/gi, needs: /\b(?:site|website|page|store|shop|app|portal)\b/i },
 ];
 
 export function findByRules(text: string): Candidate[] {

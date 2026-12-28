@@ -1,4 +1,4 @@
-import { APPROX, HEDGE } from "./words";
+import { APPROX, HEDGE, RATE_TOTAL } from "./words";
 import type { Decision, Hours } from "./types";
 
 /** Money is worked out here and shown to the freelancer only. Nothing in this file is used by the brief or the questions. */
@@ -17,6 +17,11 @@ export const priceOf = (h: Hours, r: Rate): Hours => ({ low: h.low * r.amount, h
 
 /** The most a client says they will pay, or undefined when the words do not give one clear limit. */
 export function readBudget(text: string): { most: number; currency?: Currency } | undefined {
+  const rate = text.match(RATE_TOTAL);
+  if (rate && !APPROX.test(text) && !HEDGE.test(text)) {
+    const hours = Number(rate[0].match(/(\d+)\s?(?:hours?|hrs?)(?:\s+max(?:imum)?)?$/i)![1]);
+    return { most: Number(rate[1].replace(/,/g, "")) * hours, currency: SIGN.find(([re]) => re.test(text))?.[1] };
+  }
   if (NOT_A_LIMIT.test(text) || APPROX.test(text) || HEDGE.test(text)) return;
   const signs = SIGN.filter(([re]) => re.test(text)).map(([, c]) => c);
   if (signs.length > 1) return;

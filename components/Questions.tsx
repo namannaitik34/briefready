@@ -37,15 +37,15 @@ export function Questions({ review, outcome, change }: { review: Review; outcome
       </div>
       {questions.length > 0 ? (
         <>
-          <p className="section-note">The questions that move your hours most come first, then the deadline and budget. Add each reply here and watch the range.</p>
-          <ol className="questions">{questions.map((d) => <Question key={d.id} d={d} answer={answer} />)}</ol>
+          <p className="section-note">{outcome.site ? "The questions that move your hours most come first, then the deadline and budget. Add each reply here and watch the range." : "Add each reply here and it goes into the brief."}</p>
+          <ol className="questions">{questions.map((d) => <Question key={d.id} d={d} site={outcome.site} answer={answer} />)}</ol>
         </>
       ) : <p className="section-note">No open questions. The brief below is ready to check.</p>}
 
       {later.length > 0 && (
         <Collapsible.Root className="later">
           <Collapsible.Trigger className="plain"><CaretDownIcon aria-hidden size={16} />{later.length} more you can ask later</Collapsible.Trigger>
-          <Collapsible.Panel><ul className="questions">{later.map((d) => <Question key={d.id} d={d} answer={answer} />)}</ul></Collapsible.Panel>
+          <Collapsible.Panel><ul className="questions">{later.map((d) => <Question key={d.id} d={d} site={outcome.site} answer={answer} />)}</ul></Collapsible.Panel>
         </Collapsible.Root>
       )}
 
@@ -56,7 +56,7 @@ export function Questions({ review, outcome, change }: { review: Review; outcome
             <li key={d.id}>
               <span><strong>{d.openTitle}:</strong> {d.answer!.text} <em>Added by you</em></span>
               <span className="answered-side">
-                {d.high > 0 || d.answer!.high > 0 ? <><HoursInput name={d.openTitle} value={d} onChange={(h) => change((r) => ({ ...r, hours: { ...r.hours, [d.id]: h } }))} /> hours</> : null}
+                {outcome.site && (d.high > 0 || d.answer!.high > 0) ? <><HoursInput name={d.openTitle} value={d} onChange={(h) => change((r) => ({ ...r, hours: { ...r.hours, [d.id]: h } }))} /> hours</> : null}
                 <button className="plain" aria-label={`Reopen “${d.openTitle}”`} onClick={() => clear(d)}>Reopen</button>
               </span>
             </li>
@@ -67,13 +67,13 @@ export function Questions({ review, outcome, change }: { review: Review; outcome
   );
 }
 
-function Question({ d, answer }: { d: Decision; answer: (d: Decision, a: Answer) => void }) {
+function Question({ d, site, answer }: { d: Decision; site: boolean; answer: (d: Decision, a: Answer) => void }) {
   const [text, setText] = useState("");
   const gap = Math.round((d.high - d.low) * 10) / 10;
   return (
     <li>
       <p className="question">{d.question}</p>
-      {gap > 0 && <span className="gap" title="How far this one answer could move your hours">{gap} hours of doubt</span>}
+      {site && gap > 0 && <span className="gap" title="How far this one answer could move your hours">{gap} hours of doubt</span>}
       <form className="answer" onSubmit={(e) => {
         e.preventDefault();
         if (text.trim()) answer(d, { text: text.trim(), low: d.low, high: d.high });

@@ -1,10 +1,18 @@
 import type { Decision, Hours, Item, Option, Review } from "./types";
 import { pageCount } from "./checks";
 import { HOURS_PER_PAGE, SETUP, TOPICS, type Topic } from "./topics";
-import { toNumber } from "./words";
+import { MONEY, toNumber } from "./words";
 
 export const MAX_QUESTIONS = 5;
 export const SETUP_ID = "setup";
+const NOT_NEEDED: Option = { text: "Not needed", low: 0, high: 0 };
+/** Asked about only when the job is a website. */
+const SITE_ONLY = new Set(["pages", "features", "design", "content", "photos", "hosting"]);
+const OTHER_WORDS: Record<string, string> = {
+  business: "What does the business do, and who is this for?",
+  design: "Can you share two or three examples you like?",
+  deadline: "What date do you need this by, and is anything fixed to that date?",
+};
 
 export interface HourRow extends Hours {
   id: string;
@@ -17,10 +25,12 @@ export interface Outcome {
   decisions: Decision[];
   rows: HourRow[];
   range: Hours;
-  /** At most five, biggest effect on hours first, then deadline and budget. */
+  /** At most five. Contradictions come first, then the biggest effect on hours, then deadline and budget. */
   questions: Decision[];
   /** Open points that did not make the first five. */
   later: Decision[];
+  /** False for an app, a logo and so on. The hours are made for websites, so none should be shown. */
+  site: boolean;
 }
 
 export function decide(r: Review): Outcome {
@@ -36,7 +46,8 @@ export function decide(r: Review): Outcome {
     const own = r.hours[id];
     decisions.push({
       id, title: t.title, openTitle: t.openTitle ?? t.title, items, answer,
-      question: ask(t, items, cause), options: (t.options ?? []) as Option[],
+      question: ask(r.notSite && OTHER_WORDS[t.id] ? { ...t, question: OTHER_WORDS[t.id] } : t, items, cause),
+      options: r.notSite ? [] : items.some(disputed) && t.isFeature ? [...(t.options ?? []), NOT_NEEDED] : (t.options ?? []),
       open: !!cause && !answer, cause, alwaysAsk: !!t.alwaysAsk,
       low: own?.low ?? base.low, high: own?.high ?? base.high,
     });
@@ -45,6 +56,7 @@ export function decide(r: Review): Outcome {
   for (const t of TOPICS) {
     const open = t.open ?? { low: 0, high: 0 };
     const items = wanted(t.id);
+    if (r.notSite && !items.length && SITE_ONLY.has(t.id)) continue;
 
     if (t.id === "other" || t.id === "other_feature") {
       for (const i of items) {
@@ -86,10 +98,10 @@ export function decide(r: Review): Outcome {
   const gap = (d: Decision) => d.high - d.low;
   const openOnes = decisions.filter((d) => d.open);
   const always = openOnes.filter((d) => d.alwaysAsk);
-  const ranked = openOnes.filter((d) => !d.alwaysAsk).sort((a, b) => gap(b) - gap(a));
+  const ranked = openOnes.filter((d) => !d.alwaysAsk).sort((a, b) => Number(b.items.some(disputed)) - Number(a.items.some(disputed)) || gap(b) - gap(a));
   const room = MAX_QUESTIONS - always.length;
 
-  return { decisions, rows, range: { low: sum("low"), high: sum("high") }, questions: [...ranked.slice(0, room), ...always], later: ranked.slice(room) };
+  return { decisions, rows, range: { low: sum("low"), high: sum("high") }, questions: [...ranked.slice(0, room), ...always], later: ranked.slice(room), site: !r.notSite };
 }
 
 function rowTitle(d: Decision): string {
@@ -110,9 +122,18 @@ function settledHours(t: Topic, items: Item[], open: Hours): Hours {
   return t.settled ?? open;
 }
 
+const disputed = (i: Item) => !!i.against && i.label === "unclear";
+const HAS_AMOUNT = new RegExp(MONEY, "i");
+
 function ask(t: Topic, items: Item[], cause: Decision["cause"]): string {
   const q = t.question ?? `What should “${t.title}” mean in practice?`;
   const quote = items.find((i) => i.label === "unclear")?.quote ?? items[0]?.quote;
   if (!quote || cause === "missing") return q;
+  const no = items.find((i) => disputed(i) && i.ruledOut);
+  if (no) return `You ruled out “${no.quote}” but also asked for “${no.against}”. Which is right?`;
+  const split = items.find(disputed);
+  if (split) return `You wrote “${split.quote}” in one place and “${split.against}” in another. Which is right?`;
+  if (t.id === "budget" && /\brate\b/.test(items.find((i) => i.quote === quote)?.reason ?? "")) return `You wrote “${quote}”. What total have you set aside for this?`;
+  if (t.id === "budget" && HAS_AMOUNT.test(quote)) return `You wrote “${quote}”. Is that the most you can spend on this project?`;
   return cause === "unclear" ? `You wrote “${quote}”. ${q}` : `About “${quote}”: ${q[0].toLowerCase()}${q.slice(1)}`;
 }
