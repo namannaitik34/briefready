@@ -2,6 +2,8 @@
 
 Paste a client's vague website request. BriefReady shows what they **confirmed**, what is **unclear** and what is **missing**, always in their own words. Then it shows how many hours each open question could add, so a freelancer asks the few that matter before quoting.
 
+**Try it: https://briefready-2p4x.vercel.app** (no sign-in)
+
 Built for the HackTheFuture Hackathon, December 2026, by team beluga.
 
 ## Run it
@@ -52,7 +54,7 @@ npm test          # rules, range, brief and server
 npm run build && npm run e2e
 ```
 
-The browser tests use Playwright's Chromium (`npx playwright install chromium`), or an installed browser with `BROWSER_CHANNEL=msedge` or `chrome`.
+The browser tests use Playwright's Chromium (`npx playwright install chromium`), or an installed browser with `BROWSER_CHANNEL=msedge` or `chrome`. Set `BASE_URL` to test a deployed site.
 
 ## Limits
 
