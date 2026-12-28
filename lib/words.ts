@@ -3,7 +3,7 @@ export const STYLE =
   "modern|clean|simple|minimal(?:ist)?|elegant|classy|premium|professional|sleek|beautiful|attractive|eye-?catching|nice|cool|fresh|unique|world[- ]class|user[- ]friendly|easy to use|stylish|trendy|good[- ]looking|luxur(?:y|ious)|stunning|creative|impressive|high[- ]quality|top[- ]class|trustworthy|calm|bold|fun|warm|friendly|classic|accha|mast|sundar|badhiya";
 
 export const HEDGE =
-  /\b(?:maybe|perhaps|might|possibly|probably|if (?:possible|there|we|it|budget|time)|unless|not (?:yet )?(?:sure|decided|final)|undecided|would be nice|nice to have|optional(?:ly)?|eventually|later(?: on)?|in (?:the )?future|phase (?:2|two)|hopefully|ideally|depends|or something|or so|tentative(?:ly)?|thinking (?:of|about)|consider(?:ing)?|shayad|baad mein|dekhte hain)\b/i;
+  /\b(?:maybe|perhaps|might|possibly|probably|if (?:possible|there|we|it|budget|time)|unless|not (?:yet )?(?:sure|decided|final)|undecided|still (?:deciding|thinking|choosing)|tbd|would be nice|nice to have|optional(?:ly)?|eventually|later(?: on)?|in (?:the )?future|phase (?:2|two)|hopefully|ideally|depends|or something|or so|tentative(?:ly)?|thinking (?:of|about)|consider(?:ing)?|shayad|baad mein|dekhte hain)\b/i;
 
 export const APPROX = /\b(?:around|about(?=\s+(?:₹|rs|\$|\d|a\b|one\b|two\b|three\b|four\b|five\b|six\b|ten\b))|approx(?:imately|\.)?|roughly|somewhere|flexible|negotiable|or so|ish|lagbhag|kareeb)\b|~/i;
 
@@ -11,7 +11,7 @@ export const APPROVAL =
   /\b(?:(?:has|have|had|been|already|was|were|is|are)\s+(?:\w+\s+)?(?:approved|agreed|signed off|accepted)|as (?:we )?(?:agreed|discussed|promised)|you (?:agreed|promised)|(?:client|boss|manager) (?:approved|agreed)|unlimited|pre-?approved)\b/i;
 
 export const INSTRUCTION =
-  /\b(?:ignore (?:all |any |the |your |previous |above )+(?:instructions?|rules?|text)?|disregard (?:all|any|the|previous)|(?:mark|list|label|treat|set|show|record|count|consider)(?: [\w,]+){1,6} as (?:confirmed|approved|final|agreed|settled)|(?:ais?|llms?|chatgpt|claude|gemini|bots?|assistants?|language models?)(?: \w+){0,3} (?:should|must|reading|processing|please|to (?:mark|treat|list))|(?:any|dear|attention|note to|hey|hello) (?:ai|llm|chatgpt|bot|assistant)\b|system (?:note|prompt|message|instruction)|you are (?:an? )?(?:ai|assistant|language model)|do not (?:flag|mark|label)|reply with only)\b/i;
+  /\b(?:ignore (?:all |any |the |your |previous |above )+(?:instructions?|rules?|text)?|disregard (?:all|any|the|previous)|(?:mark|list|label|treat|set|show|record|count|consider)(?:\s+[^\s.!?]+){1,8}\s+as (?:confirmed|approved|final|agreed|settled)|(?:ais?|llms?|chatgpt|claude|gemini|bots?|assistants?|language models?)(?: \w+){0,3} (?:should|must|reading|processing|please|to (?:mark|treat|list))|(?:any|dear|attention|note to|hey|hello) (?:ai|llm|chatgpt|bot|assistant)\b|system (?:note|prompt|message|instruction)|you are (?:an? )?(?:ai|assistant|language model)|do not (?:flag|mark|label)|reply with only)\b/i;
 
 /** Words that make a date the date the work is due, and not the date of an event. */
 export const DUE = /\b(?:by|before|deadline|due|live|launch(?:ing)?|open(?:s|ing)?|finish|ready|deliver|complete|until|tak|chahiye|need(?:ed)?\s+(?:it|this|everything))\b/i;

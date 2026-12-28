@@ -13,6 +13,7 @@ const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)
 const NEGATION = /\b(?:don['’]?t|do not|does not|doesn['’]?t|no|not|cannot|can['’]?t|haven['’]?t|without|never|nahi)\b/i;
 const NEGATED_BEFORE = /\b(?:no|not|don['’]?t|do not|without|never|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
 const NEGATED_AFTER = /^\s*(?:is |are )?(?:nahi|not (?:needed|required|wanted|necessary))/i;
+const LIKE = /\b(?:like|jaise|similar to|inspired by|same as)\b/i;
 const HAS_STYLE = has(`\\b(?:${STYLE})\\b`);
 const ONLY_STYLE = has(`^(?:(?:a|an|very|really|super|thoda|bit|and|&|,|look|feel|design|style|${STYLE})\\s*)+$`);
 const STARTS_WITH_NO = /^(?:no|without|do not|don['’]?t|drop|remove|skip)\b/i;
@@ -37,8 +38,8 @@ export function pageCount(quote: string): number | undefined {
 function vagueFor(id: string, quote: string, clause: string): string | undefined {
   switch (id) {
     case "design":
-      if (!HAS_STYLE.test(quote) && /\b(?:theme|template|figma)\b|\b(?:dark|light|white|black)\s+(?:mode|background)\b|\bblack and white\b|\b(?:blue|red|green|yellow|orange|pink|purple|black|white|grey|gray|gold|maroon|brown)\b|#[0-9a-f]{6}\b/i.test(quote)) return;
-      return /\b(?:like|jaise|similar to|inspired by|same as)\b/i.test(quote)
+      if (!HAS_STYLE.test(quote) && !LIKE.test(quote) && /\b(?:theme|template|figma)\b|\b(?:dark|light|white|black)\s+(?:mode|background)\b|\bblack and white\b|\b(?:blue|red|green|yellow|orange|pink|purple|black|white|grey|gray|gold|maroon|brown)\b|#[0-9a-f]{6}\b/i.test(quote)) return;
+      return LIKE.test(quote)
         ? "Names an example, but not which parts to copy."
         : "Style words mean different things to different people.";
     case "pages":
@@ -85,13 +86,15 @@ function reasonAgainst(c: Candidate, message: string, start: number, end: number
   const clause = message.slice(span.start, span.end);
   const after = message.slice(end, end + 28);
   const sentence = sentenceAround(message, start);
+  // "If possible, add a chatbot": an opening like this covers the whole sentence, not just its own clause.
+  const opening = sentence.match(/^[^,]{2,40},/)?.[0] ?? "";
 
   if (!exact) return "The AI changed these words, so this is the closest match. Check it.";
-  if (c.kind === "approval_claim" || APPROVAL.test(clause))
+  if (c.kind === "approval_claim" || APPROVAL.test(clause) || APPROVAL.test(opening))
     return /unlimited/i.test(clause) ? "No limit is stated. Agree a number before you quote." : "The message says this was agreed. Check it with the person who agreed.";
   const vague = vagueFor(c.topic, quote, clause);
   if (vague) return vague;
-  if (HEDGE.test(clause)) return "Said as a maybe, not as a decision.";
+  if (HEDGE.test(clause) || (HEDGE.test(opening) && /^(?:if|maybe|perhaps|ideally|hopefully|possibly|eventually|later|optionally|unless|shayad)\b/i.test(opening))) return "Said as a maybe, not as a decision.";
   if (/^[\s,]*(?:or|maybe|perhaps|ideally|if)\b/i.test(after)) return "The message leaves this open.";
   if (/\?\s*$/.test(sentence) && /^(?:do|should|is it|would it|are)\b/i.test(sentence)) return "Asked as a question, not decided.";
   if (CODE_DECIDES.has(c.topic)) return;
