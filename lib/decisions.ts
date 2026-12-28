@@ -64,6 +64,8 @@ export function decide(r: Review): Outcome {
       continue;
     }
     if (!site && !items.length && (SITE_ONLY.has(t.id) || (job === "repair" && t.id === "revisions"))) continue;
+    // Remarks on style or text in a repair ("we don't want a redesign") are no reason to ask about them.
+    if (job === "repair" && (SITE_ONLY.has(t.id) || t.id === "revisions") && !r.answers[t.id]) continue;
     // A repair names the part that is broken. How that part should work is already decided.
     if (job === "repair" && (t.isFeature || t.id === "pages") && sure(t.id)) {
       add(t, t.id, items, undefined, open);

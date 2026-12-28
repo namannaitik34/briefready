@@ -69,7 +69,7 @@ const RULES: Rule[] = [
   { topic: "budget", kind: "fact", re: /\b(?:pay|paid|paying|spend|spent|quoted|charged|cost)\s+(?:(?:us|me|you|them|up to|around|about)\s+)?\d{1,3}(?:,\d{2,3})+\b(?!\s*(?:products?|items|people|users|pages))/gi },
   { topic: "budget", kind: "fact", re: new RegExp(`${BARE_BUDGET.source}(?:\\s?(?:rupees|rs|inr|dollars|usd|quid|bucks|pounds|euros?|gbp|aud|cad)\\b)?(?:\\s+max(?:imum)?\\b)?`, "gi") },
   { topic: "budget", kind: "vague", re: /\b(?:(?:i|we)\s+)?(?:haven['’]?t|have not)\s+(?:yet\s+)?(?:decided|fixed|set|finali[sz]ed)\s+(?:on\s+)?(?:(?:a|the|our|my)\s+)?budget\b/gi },
-  { topic: "budget", kind: "vague", re: /\b(?:(?:my |our |the )?budget\s+(?:is\s+)?(?:a bit |very |quite )?(?:flexible|kam|not an issue|low|tight|small|open|not fixed|limited|no issue)|(?:flexible|low|small|tight|limited)\s+budget|reasonable (?:price|rate|cost)|(?<!too )cheap(?:est)?|affordable|best price|good price|kam budget)\b/gi },
+  { topic: "budget", kind: "vague", re: /\b(?:(?:my |our |the )?budget\s+(?:is\s+)?(?:a bit |very |quite )?(?:flexible|kam|not an issue|low|tight|small|open|not fixed|limited|no issue)|(?:flexible|low|small|tight|limited)\s+budget|reasonable (?:price|rate|cost)|(?<!\b(?:too|you were|you are|you're) )cheap(?:est)?|affordable|best price|good price|kam budget)\b/gi },
 
   // Purpose
   { topic: "business", kind: "fact", re: /\bfor\s+(?:my|our|an?|the)\s+(?!(?:new\s+)?(?:web ?)?(?:site|website|page|app|price|time)\b)(?:(?!(?:with|that|which|where|so|and|to|who|by|please)\b)[\w’'&-]+)(?:\s+(?!(?:with|that|which|where|so|and|to|who|by|please|asap|urgent(?:ly)?|how|budget)\b)[\w’'&-]+){0,5}/gi, needs: /\b(?:site|website|page|store|shop|app|portal)\b/i },

@@ -2,7 +2,7 @@ import type { Candidate, Item } from "./types";
 import { sentenceAround, sentences } from "./rules";
 import { clauseAt, locate } from "./text";
 import { isTopic, topic } from "./topics";
-import { ABOUT_BRIEF, APPROVAL, APPROX, ASKS_US, BARE_BUDGET, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MEASURE, MONEY, NUMWORD, OFFER, NOT_JUST_ASKING, PAST_WORK, PAY_TERMS, PLATFORM, RATE, RATE_TOTAL, SEO, STYLE, THEIR_PRICE, toNumber } from "./words";
+import { ABOUT_BRIEF, APPROVAL, APPROX, ASKS_US, BARE_BUDGET, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MEASURE, MONEY, NUMWORD, OFFER, NOT_JUST_ASKING, PAST_WORK, PAY_TERMS, PLATFORM, RATE, RATE_TOTAL, SAID, SEO, STYLE, THEIR_PRICE, toNumber } from "./words";
 
 const has = (src: string) => new RegExp(src, "i");
 const HAS_DATE = has(`\\b${DATE}`);
@@ -10,7 +10,7 @@ const HAS_MONEY = has(`${MONEY}|\\d{1,3}(?:,\\d{2,3})+|${BARE_BUDGET.source}`);
 /** The client says a website is not what they want now. */
 const NO_SITE = /\b(?:don['’]?t|do not|not|no)\b[^.!?]{0,30}\b(?:web ?site|site)\b/i;
 const TO_US = /\b(?:you|your|please|pls|tell|let (?:me|us) know|send|share)\b|\?/i;
-const CHATTER = /\b(?:everything|nothing|all) else\b|\b(?:saw|seen|love[d]?|liked?|like|found) your\b|\byou(?:['’]re| are| were)? (?:the best|good|great|recommended)\b|\bcan we (?:talk|chat|call|meet)\b/i;
+const CHATTER = /\b(?:everything|nothing|all) else\b|\b(?:saw|seen|love[d]?|liked?|like|found) your\b|\byou(?:['’]re| are| were)? (?:the best|good|great|recommended|cheap)\b|\bcan we (?:talk|chat|call|meet)\b/i;
 /** Somebody named, or anybody who "will supply" or "is writing" something. */
 const SUPPLIES = "(?:writ|suppl|send|provid|giv|shar|tak|click|mak|handl|approv|sign|decid|translat|upload|edit|updat)";
 const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)\\.?\\s+\\w+)\\b|^[\\w’' ]+?\\s(?:will|must|should|to|is|are)\\s(?:going to\\s|to\\s)?${SUPPLIES}|^[\\w’']+\\s${SUPPLIES}`, "i");
@@ -101,6 +101,14 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
 /** "Content will come from our team by 20 January": when the material arrives, not when the site is due. */
 const MATERIAL = /\b(?:copy|text|content|captions?|photos?|pictures?|images?|pics|descriptions?|logo|branding|brand guide\w*|menu|files|assets|material|write-?ups?|invit\w+|payment|deposit|invoice)\b/i;
 const THE_SITE = /\b(?:web ?site|site|page|store|shop|portal|live|launch\w*|go(?:es|ing)? up|deadline|due|need(?:ed)? (?:it|this|everything)|deliver\w*|finish\w*|complete\w*|project|open(?:s|ing)?)\b/i;
+/** "Our fiscal year ends September 30": a date in the client's life, with nothing due on it. */
+const OCCASION = /\b(?:(?:fiscal|financial|tax|school) year|year ends?|meets?|meeting|getting married|birthday|anniversary|was (?:founded|started|built)|since)\b/i;
+const isOccasion = (quote: string, sentence: string) => {
+  const at = Math.max(0, sentence.indexOf(quote));
+  const span = clauseAt(sentence, at, at + quote.length);
+  const clause = sentence.slice(span.start, span.end);
+  return OCCASION.test(clause) && !/\b(?:by|before|until|need\w*|ready|live|launch\w*|deadline|due)\b/i.test(clause);
+};
 const isMaterialDate = (quote: string, sentence: string) => {
   const at = Math.max(0, sentence.indexOf(quote));
   const span = clauseAt(sentence, at, at + quote.length);
@@ -110,7 +118,7 @@ const isMaterialDate = (quote: string, sentence: string) => {
 
 /** The date of an event, or of the client's own homework, is not the date the site is due. */
 const isOtherDate = (quote: string, sentence: string) =>
-  HAS_DATE.test(quote) && (!DUE.test(sentence) || isMaterialDate(quote, sentence) || /\b(?:suppl|send|provid|giv|writ)\w*\b.*\b(?:copy|text|captions?|content|photos?|images?|descriptions?)\b/i.test(sentence));
+  HAS_DATE.test(quote) && (!DUE.test(sentence) || isOccasion(quote, sentence) || isMaterialDate(quote, sentence) || /\b(?:suppl|send|provid|giv|writ)\w*\b.*\b(?:copy|text|captions?|content|photos?|images?|descriptions?)\b/i.test(sentence));
 
 /** Nothing but a masked phone number or address, and words like "call me on". */
 const onlyContact = (quote: string) =>
@@ -134,6 +142,7 @@ function reasonAgainst(c: Candidate, message: string, start: number, end: number
     return /unlimited/i.test(clause) ? "No limit is stated. Agree a number before you quote." : "The message says this was agreed. Check it with the person who agreed.";
   const vague = vagueFor(c.topic, quote, clause);
   if (vague) return vague;
+  if (c.topic === "budget" && SAID.test(clause)) return "Somebody’s opinion, not an offer from the client.";
   if (c.topic === "budget" && !OFFER.test(sentence)) return "Gives an amount, but does not say it is the budget.";
   if (HEDGE.test(clause) || (HEDGE.test(opening) && /^(?:if|maybe|perhaps|ideally|hopefully|possibly|eventually|later|optionally|unless|shayad)\b/i.test(opening))) return "Said as a maybe, not as a decision.";
   if (/^[\s,]*(?:or|maybe|perhaps|ideally|if)\b/i.test(after)) return "The message leaves this open.";
@@ -141,6 +150,16 @@ function reasonAgainst(c: Candidate, message: string, start: number, end: number
   if (CODE_DECIDES.has(c.topic)) return;
   if (c.kind === "vague") return "Not specific enough to build from.";
   if (c.kind === "conditional") return "Depends on something that is not settled.";
+}
+
+/** "I don't want a booking system, just a simple form": the form is wanted, so only the first part is a no. */
+const NO_TOPICS: [RegExp, string][] = [[/\b(?:book|appointment|reserv)/i, "booking"], [/\bpay/i, "payments"], [/\blog ?-?in|\baccounts?\b/i, "login"], [/\bblog/i, "blog"], [/\b(?:order|shop|cart|store)/i, "ordering"]];
+function onlyTheNo(c: Candidate): Candidate {
+  if (c.source !== "ai" || c.kind !== "exclusion") return c;
+  const cut = c.quote.search(/[,;.–—-]?\s*\b(?:just|only|but|instead)\b/i);
+  if (cut < 8 || !NEGATION.test(c.quote.slice(0, cut))) return c;
+  const quote = c.quote.slice(0, cut);
+  return { ...c, quote, topic: NO_TOPICS.find(([re]) => re.test(quote))?.[1] ?? c.topic };
 }
 
 /** The AI sometimes files a plain request for a feature as an instruction. Anything that touches the brief itself stays set aside. */
@@ -167,7 +186,8 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
   }
 
   const rates = [...message.matchAll(new RegExp(RATE, "gi"))].map((m) => ({ start: m.index, end: m.index + m[0].length }));
-  for (const raw of candidates) {
+  for (const given of candidates) {
+    const raw = onlyTheNo(given);
     let c = isTopic(raw.topic) && raw.topic !== "features" ? raw : { ...raw, topic: "other" };
     if (MAY_BE_SEO.has(c.topic) && IS_SEO.test(c.quote)) c = { ...c, topic: "seo" };
     if (c.topic === "pages" && !COUNTS_PAGES.test(c.quote) && !listsPages(c.quote)) c = { ...c, topic: "other_feature" };
@@ -181,7 +201,9 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     if (c.topic === "booking" && /\brsvp\b/i.test(c.quote)) c = { ...c, topic: "contact_form", kind: "fact" };
     // "We sell mulch for $40 a yard" is what the client does, not a request for online orders.
     if ((c.topic === "ordering" || c.topic === "booking") && HAS_MONEY.test(c.quote)) c = { ...c, topic: "other", kind: "fact" };
-    if (c.topic === "business" && /^\W*(?:i|we)?\s*(?:just )?(?:need|want|looking for|require)\s+(?:an?\s+)?(?:new\s+|simple\s+|good\s+|professional\s+)*(?:(?:web ?)?site|(?:web ?(?:site)?\s+)?(?:designer|developer))\W*$/i.test(c.quote)) continue;
+    if (c.topic === "business" && /^for an? .*\b(?:site|website|page|designer|developer|dev)\b/i.test(c.quote)) continue;
+    if (c.topic === "deadline" && /\b(?:reply|respond|get back|answer|call|message)\b/i.test(c.quote) && !HAS_DATE.test(c.quote)) continue;
+    if (/^\W*(?:i|we)?\s*(?:just )?(?:need|want|looking for|require)\s+(?:an?\s+)?(?:new\s+|simple\s+|good\s+|professional\s+)*(?:(?:web ?)?site|(?:web ?(?:site)?\s+)?(?:designer|developer))\W*$/i.test(c.quote)) continue;
     if (c.topic === "budget" && PAY_TERMS.test(c.quote) && !HAS_MONEY.test(c.quote)) c = { ...c, topic: "other", kind: c.kind === "vague" ? "fact" : c.kind };
     let at = c.start !== undefined ? { start: c.start, end: c.start + c.quote.length, exact: true } : locate(message, c.quote);
     // "$40" in "$40/hr, max 30 hours" means nothing without the rest.

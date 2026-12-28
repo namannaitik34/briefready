@@ -13,7 +13,7 @@ export const APPROX = /\b(?:around|about(?=\s+(?:₹|rs|\$|\d|a\b|one\b|two\b|th
 
 /** A price or a promise from an earlier job, or one made to somebody else. */
 export const PAST_WORK =
-  /(?<!\b(?:be|get|being|is|are|gets)\s)\b(?:paid|quoted|charged)\b(?!\s*(?:in (?:two|three|\d|advance|full|cash|parts|inst)|on\b|upon|after|up ?front|monthly|weekly|by|via|through|ads?|plan|membership|content|half))|\b(?:i|we|they|he|she|who|agenc(?:y|ies)|developers?|designers?|freelancers?|guys?|vendors?|compan(?:y|ies)|friends?|cousin|brother|sister|competitors?)\s+(?:(?!will|can|could|should|would|must|to\b)[\w’']+\s+){0,3}?(?:paid|spent|quoted|charged|promised|delivered)\b|\b(?:were|was|been|got) (?:quoted|charged)\b|\b(?:was|were) (?:made|built|done) for\b|\b(?:had|got) (?:a|another|one) quote\b|\b(?:in|from|since|around) (?:19\d\d|20[01]\d|202[0-5])\b|\bsaw (?:[\w’']+ ){1,5}?for\b|\bothers?\s+(?:[\w’']+\s+)?(?:pays?|charges?)\b|\bon (?:fiverr|upwork|freelancer\.com)\b|\b(?:people|others|someone|somebody) (?:do|does|make|makes|build|builds|sell|sells|offer|offers|offered)\b|\bcost (?:us|me|them)\b|\b(?:old|previous|last|earlier|former|current|existing|present)\s+(?:web ?)?(?:site|one|version|page|shop|store)\s+(?:has|had|was|is|cost|took|came)\b|\b(?:got|had)\s+(?:[\w’']+\s+){1,5}?(?:done|made|built) for\b|\bfor (?:the|our|my) (?:old|last|previous) (?:one|site|website)\b|\bpichh?l[iea]\b|\b(?:diye|liye) (?:the|tha)\b/i;
+  /(?<!\b(?:be|get|being|is|are|gets)\s)\b(?:paid|quoted|charged)\b(?!\s*(?:in (?:two|three|\d|advance|full|cash|parts|inst)|on\b|upon|after|up ?front|monthly|weekly|by|via|through|ads?|plan|membership|content|half))|\b(?:i|we|they|he|she|who|agenc(?:y|ies)|developers?|designers?|freelancers?|guys?|vendors?|compan(?:y|ies)|friends?|cousin|brother|sister|competitors?)\s+(?:(?!will|can|could|should|would|must|to\b)[\w’']+\s+){0,3}?(?:paid|spent|quoted|charged|promised|delivered)\b|\b(?:were|was|been|got) (?:quoted|charged)\b|\b(?:was|were) (?:made|built|done) for\b|\b(?:had|got) (?:a|another|one) quote\b|\b(?:in|from|since|around) (?:19\d\d|20[01]\d|202[0-5])\b|\bsaw (?:[\w’']+ ){1,5}?for\b|\bothers?\s+(?:[\w’']+\s+)?(?:pays?|charges?)\b|\b(?:from|for|in|was) last year\b|\blast year(?:['’]s)? (?:budget|we|it|was)\b|\bon (?:fiverr|upwork|freelancer\.com)\b|\b(?:people|others|someone|somebody) (?:do|does|make|makes|build|builds|sell|sells|offer|offers|offered)\b|\bcost (?:us|me|them)\b|\b(?:old|previous|last|earlier|former|current|existing|present)\s+(?:web ?)?(?:site|one|version|page|shop|store)\s+(?:has|had|was|is|cost|took|came)\b|\b(?:got|had)\s+(?:[\w’']+\s+){1,5}?(?:done|made|built) for\b|\bfor (?:the|our|my) (?:old|last|previous) (?:one|site|website)\b|\bpichh?l[iea]\b|\b(?:diye|liye) (?:the|tha)\b/i;
 
 /** What the client charges or earns. "Our cakes cost 800 rupees" is not money for the site. */
 export const THEIR_PRICE =
@@ -47,6 +47,8 @@ export const PLATFORM = /^(?:(?:(?:must|should|to) be |be )?(?:built|made|done|d
 export const MEASURE = /\b(?:lighthouse|page ?speed (?:score|insights)|core web vitals|wcag|https|ssl|gdpr|(?:mobile[ -])?responsive|(?:mobile|phone)[ -]friendly|(?:load|open)\w*\b.{0,20}?\b\d+(?:\.\d+)?\s?s(?:ec(?:ond)?s?)?)\b/i;
 
 /** How and when the money is paid says nothing about how much there is. */
+/** "My friend says 50 thousand" is an opinion, not an offer. */
+export const SAID = /\b(?:says?|said|thinks?|told|reckons?|suggest(?:s|ed)?|recommend(?:s|ed)?|heard)\b/i;
 export const PAY_TERMS = /\b\d{1,3}\s?(?:%|percent\b)|\bin (?:two|2|three|3|four|4) (?:parts|instal?lments|payments)\b/i;
 
 /** Words that make a date the date the work is due, and not the date of an event. */
@@ -75,4 +77,4 @@ export const RATE = `${MONEY}\\s?${PER}(?:${HOUR}\\b${LIMIT}?|(?:days?|weeks?|mo
 export const RATE_TOTAL = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s?(?:rupees|rs|inr|dollars|usd)?\\s?${PER}${HOUR}\\b${LIMIT}`, "i");
 
 /** "Budget is 5000": a bare number counts as money only next to a word that says so. */
-export const BARE_BUDGET = /\b(?:budget|pay|spend|offer|afford)\b[^.!?\n\d]{0,24}?\d{3,7}(?:\s?(?:to|-|–|and|or)\s?\d{3,7})?\b(?!\s*(?:words|pages?|people|users?|products?|items?|visitors?|%|\/|-))/i;
+export const BARE_BUDGET = /\b(?:budget|pay|spend|offer|afford|can give|de sakt\w+)\b[^.!?\n\d]{0,24}?\d{3,7}(?:\s?(?:to|-|–|and|or)\s?\d{3,7})?\b(?!\s*(?:words|pages?|people|users?|products?|items?|visitors?|%|\/|-))/i;
