@@ -2,6 +2,7 @@
  * Measures the labels on invented requests with hand-written answers.
  *   npm run eval            pattern rules only
  *   npm run eval -- --ai    with the model set in .env.local (uses credit)
+ *   npm run eval -- --ai --model=NAME    with another model of the same provider
  */
 import { readFileSync } from "node:fs";
 import { propose, provider } from "../lib/ai/providers";
@@ -9,13 +10,16 @@ import { mask } from "../lib/mask";
 import { buildReview } from "../lib/review";
 import type { Candidate, Item } from "../lib/types";
 
-interface Case { set: "seen" | "new"; text: string; facts: string[]; vague: string[] }
-const cases: Case[] = JSON.parse(readFileSync(new URL("./requests.json", import.meta.url), "utf8"));
+interface Case { set: "seen" | "new" | "fresh"; text: string; facts: string[]; vague: string[] }
+const only = process.argv.find((a) => a.startsWith("--set="))?.slice(6);
+const cases = (JSON.parse(readFileSync(new URL("./requests.json", import.meta.url), "utf8")) as Case[]).filter((c) => !only || c.set === only);
 const useAi = process.argv.includes("--ai");
 const quiet = process.argv.includes("--quiet");
 if (useAi) {
   try { process.loadEnvFile(".env.local"); } catch {}
-  if (!provider()) throw new Error("Set ANTHROPIC_API_KEY and ANTHROPIC_MODEL in .env.local first");
+  const model = process.argv.find((a) => a.startsWith("--model="))?.slice(8);
+  if (model) process.env[process.env.ADAPTION_API_KEY ? "ADAPTION_MODEL" : "ANTHROPIC_MODEL"] = model;
+  if (!provider()) throw new Error("Set a key and a model in .env.local first");
 }
 
 for (const c of cases) for (const p of [...c.facts, ...c.vague]) if (!c.text.includes(p)) throw new Error(`Label not in text: ${p}`);
@@ -27,21 +31,34 @@ const hits = (c: Case, phrase: string, items: Item[]) => {
 };
 
 const total = () => ({ facts: 0, found: 0, vague: 0, wrong: 0, noticed: 0, confirmed: 0, noQuote: 0, failed: 0 });
-const sums = { seen: total(), new: total() };
+const sums = { seen: total(), new: total(), fresh: total() };
 const times: number[] = [];
 let input = 0, output = 0;
+
+/** Waits out the provider's rate limit, so a busy minute is not counted as a model failure. */
+async function ask(text: string) {
+  for (let tries = 0; ; tries++) {
+    const t = performance.now();
+    try {
+      const r = await propose(text);
+      times.push(performance.now() - t);
+      return r;
+    } catch (e) {
+      if (tries >= 20 || !(e instanceof Error && e.message.includes("429"))) throw e;
+      await new Promise((ok) => setTimeout(ok, 5000 + Math.random() * 3000));
+    }
+  }
+}
 
 async function one(c: Case) {
   let ai: Candidate[] = [];
   const s = sums[c.set];
   if (useAi) {
-    const t = performance.now();
     try {
-      const r = await propose(mask(c.text));
+      const r = await ask(mask(c.text));
       ai = r.candidates;
       input += r.usage?.input ?? 0;
       output += r.usage?.output ?? 0;
-      times.push(performance.now() - t);
     } catch (e) {
       s.failed++;
       console.error("AI failed:", e instanceof Error ? e.message : e);
@@ -72,8 +89,8 @@ const queue = [...cases];
 await Promise.all(Array.from({ length: useAi ? 4 : 1 }, async () => { for (let c; (c = queue.shift()); ) await one(c); }));
 
 const pct = (a: number, b: number) => `${a}/${b} (${b ? Math.round((a / b) * 100) : 0}%)`;
-console.log(`\n${useAi ? `Rules and ${process.env.ANTHROPIC_MODEL ?? process.env.OLLAMA_MODEL}` : "Rules only"}`);
-for (const [name, s] of Object.entries(sums))
+console.log(`\n${useAi ? `Rules and ${process.env.ADAPTION_MODEL ?? process.env.ANTHROPIC_MODEL ?? process.env.OLLAMA_MODEL}` : "Rules only"}`);
+for (const [name, s] of Object.entries(sums).filter(([, s]) => s.facts))
   console.log(`${name.padEnd(5)} facts confirmed ${pct(s.found, s.facts)}, vague wrongly confirmed ${pct(s.wrong, s.vague)}, vague flagged ${pct(s.noticed, s.vague)}, confirmed without a matching quote ${s.noQuote}/${s.confirmed}${s.failed ? `, AI failures ${s.failed}` : ""}`);
 if (times.length) {
   times.sort((a, b) => a - b);
