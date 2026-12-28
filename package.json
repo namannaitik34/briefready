@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "eval": "tsx eval/run.mts"
+    "eval": "tsx eval/run.mts",
+    "safety": "tsx eval/bulk.mts --count=4000"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

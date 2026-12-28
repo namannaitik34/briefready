@@ -98,3 +98,4 @@ console.log("wrongly confirmed:", tally(rows.flatMap((r) => r.wrong.map(shape)))
 console.log("missed facts:", tally(rows.flatMap((r) => r.missed.map(shape))));
 console.log("examples of wrong:", rows.filter((r) => r.wrong.length || r.broke.length).slice(0, 6).map((r) => `${r.seed}: ${r.wrong.concat(r.broke).join(" | ")}`));
 if (useAi) { const t = rows.map((r) => r.ms).sort((a, b) => a - b); console.log(`time: median ${t[t.length >> 1]} ms, 95% under ${t[Math.floor(t.length * 0.95)]} ms. Tokens: ${sum((r) => r.input)} in, ${sum((r) => r.output)} out. Cost about ${((sum((r) => r.input) * 0.06 + sum((r) => r.output) * 0.36) / 1e6).toFixed(3)} credits`); }
+if (rows.some((r) => !r.ok)) process.exitCode = 1;
