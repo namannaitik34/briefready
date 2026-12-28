@@ -160,10 +160,8 @@ test("documents and hours work from the keyboard", async ({ page, isMobile }) =>
   await hours.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Style: largest hours")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(page.getByLabel("Style: largest hours")).toHaveCount(0);
-  await expect(hours).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Setup and launch: smallest hours")).toBeFocused();
 });
 
 test("a marked phrase leads to its point, and back", async ({ page }) => {

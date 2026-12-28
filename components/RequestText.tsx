@@ -31,7 +31,7 @@ export function RequestText({ review, active, onPick, onEdit }: { review: Review
           );
         })}
       </div>
-      <p className="legend"><span className="confirmed">Confirmed</span><span className="unclear">Unclear</span></p>
+      <p className="legend"><span className="key confirmed">Confirmed</span><span className="key unclear">Unclear</span></p>
     </section>
   );
 }

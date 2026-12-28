@@ -33,10 +33,9 @@ export function Documents({ review, outcome, drafts, setDrafts }: {
     <section aria-labelledby="docs-title">
       <h2 id="docs-title">Edit and copy</h2>
       <p className="section-note">Open points stay marked “To be confirmed”. Your hours are never included.</p>
-      <Tabs.Root value={tab} onValueChange={(v) => setTab(v as Doc)}>
+      <Tabs.Root className="docs" value={tab} onValueChange={(v) => setTab(v as Doc)}>
         <Tabs.List className="tabs" aria-label="Documents" activateOnFocus>
           {DOCS.map((d) => <Tabs.Tab key={d} value={d} className="tab">{NAMES[d]}</Tabs.Tab>)}
-          <Tabs.Indicator className="tab-line" />
         </Tabs.List>
         {DOCS.map((d) => (
           <Tabs.Panel key={d} value={d} tabIndex={-1}>

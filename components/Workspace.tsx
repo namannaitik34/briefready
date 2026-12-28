@@ -132,10 +132,12 @@ export function Workspace() {
       {work && outcome && (
         <main>
           <h1 className="sr-only" ref={resultHeading} tabIndex={-1}>Review of the client’s message</h1>
-          <RangePanel outcome={outcome} first={work.first} change={change} />
           <div className="wrap review">
-            <RequestText review={work.review} active={active} onPick={(id) => pick(id, "point")} onEdit={() => { setText(work.review.message); restart(true); }} />
-            <div className="findings">
+            <aside className="left">
+              <RequestText review={work.review} active={active} onPick={(id) => pick(id, "point")} onEdit={() => { setText(work.review.message); restart(true); }} />
+              <RangePanel outcome={outcome} first={work.first} change={change} />
+            </aside>
+            <div className="right">
               {work.reply.mode === "basic" && (
                 <p className="notice" role="status">
                   <WarningIcon aria-hidden size={20} />
@@ -152,6 +154,8 @@ export function Workspace() {
               <Documents review={work.review} outcome={outcome} drafts={work.drafts}
                 setDrafts={(drafts) => setWork((w) => w && { ...w, drafts })} />
             </div>
+            {/* Phones only: the range stays in view while answering. Screen readers use the panel above. */}
+            <p className="mini" aria-hidden="true">Quote Range <strong>{outcome.range.low === outcome.range.high ? outcome.range.low : `${outcome.range.low} to ${outcome.range.high}`} hours</strong></p>
           </div>
         </main>
       )}

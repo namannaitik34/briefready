@@ -10,7 +10,6 @@ import { HoursInput } from "./HoursInput";
 export function Questions({ review, outcome, change }: { review: Review; outcome: Outcome; change: (f: (r: Review) => Review) => void }) {
   const answered = outcome.decisions.filter((d) => d.answer);
   const { questions, later } = outcome;
-  const widest = Math.max(1, ...questions.concat(later).map((d) => d.high - d.low));
 
   const answer = (d: Decision, a: Answer) =>
     change((r) => {
@@ -33,14 +32,14 @@ export function Questions({ review, outcome, change }: { review: Review; outcome
       {questions.length > 0 ? (
         <>
           <p className="section-note">The questions that move your hours most come first, then the deadline and budget. Add each reply here and watch the range.</p>
-          <ol className="questions">{questions.map((d) => <Question key={d.id} d={d} widest={widest} answer={answer} />)}</ol>
+          <ol className="questions">{questions.map((d) => <Question key={d.id} d={d} answer={answer} />)}</ol>
         </>
       ) : <p className="section-note">No open questions. The brief below is ready to check.</p>}
 
       {later.length > 0 && (
         <Collapsible.Root className="later">
           <Collapsible.Trigger className="plain"><CaretDownIcon aria-hidden size={16} />{later.length} more you can ask later</Collapsible.Trigger>
-          <Collapsible.Panel><ul className="questions">{later.map((d) => <Question key={d.id} d={d} widest={widest} answer={answer} />)}</ul></Collapsible.Panel>
+          <Collapsible.Panel><ul className="questions">{later.map((d) => <Question key={d.id} d={d} answer={answer} />)}</ul></Collapsible.Panel>
         </Collapsible.Root>
       )}
 
@@ -62,17 +61,13 @@ export function Questions({ review, outcome, change }: { review: Review; outcome
   );
 }
 
-function Question({ d, widest, answer }: { d: Decision; widest: number; answer: (d: Decision, a: Answer) => void }) {
+function Question({ d, answer }: { d: Decision; answer: (d: Decision, a: Answer) => void }) {
   const [text, setText] = useState("");
   const gap = Math.round((d.high - d.low) * 10) / 10;
   return (
     <li>
       <p className="question">{d.question}</p>
-      {gap > 0 && (
-        <span className="gap" title="How far this one answer could move your hours">
-          <span className="gap-tape" aria-hidden style={{ width: `${(gap / widest) * 100}%` }} />{gap} hours of doubt
-        </span>
-      )}
+      {gap > 0 && <span className="gap" title="How far this one answer could move your hours">{gap} hours of doubt</span>}
       <form className="answer" onSubmit={(e) => {
         e.preventDefault();
         if (text.trim()) answer(d, { text: text.trim(), low: d.low, high: d.high });
