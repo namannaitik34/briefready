@@ -2,16 +2,23 @@ import type { Candidate, Item } from "./types";
 import { sentenceAround, sentences } from "./rules";
 import { clauseAt, locate } from "./text";
 import { isTopic, topic } from "./topics";
-import { APPROVAL, APPROX, DATE, HEDGE, INSTRUCTION, MONEY, NUMWORD, STYLE, toNumber } from "./words";
+import { APPROVAL, APPROX, DATE, DUE, HEDGE, INSTRUCTION, MONEY, NUMWORD, STYLE, toNumber } from "./words";
 
 const has = (src: string) => new RegExp(src, "i");
 const HAS_DATE = has(`\\b${DATE}`);
 const HAS_MONEY = has(`${MONEY}|\\d{1,3}(?:,\\d{2,3})+`);
-const HAS_PERSON = /\b(?:i|we|you|my|our|the client)\b/i;
+/** Somebody named, or anybody who "will supply" or "is writing" something. */
+const SUPPLIES = "(?:writ|suppl|send|provid|giv|shar|tak|click|mak|handl|approv|sign|decid|translat|upload|edit|updat)";
+const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)\\.?\\s+\\w+)\\b|^[\\w’' ]+?\\s(?:will|must|should|to|is|are)\\s(?:going to\\s|to\\s)?${SUPPLIES}|^[\\w’']+\\s${SUPPLIES}`, "i");
 const NEGATION = /\b(?:don['’]?t|do not|does not|doesn['’]?t|no|not|cannot|can['’]?t|haven['’]?t|without|never|nahi)\b/i;
 const NEGATED_BEFORE = /\b(?:no|not|don['’]?t|do not|without|never|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
 const NEGATED_AFTER = /^\s*(?:is |are )?(?:nahi|not (?:needed|required|wanted|necessary))/i;
+const HAS_STYLE = has(`\\b(?:${STYLE})\\b`);
 const ONLY_STYLE = has(`^(?:(?:a|an|very|really|super|thoda|bit|and|&|,|look|feel|design|style|${STYLE})\\s*)+$`);
+const STARTS_WITH_NO = /^(?:no|without|do not|don['’]?t|drop|remove|skip)\b/i;
+/** Says how many pages there are, or lists them. "Results page" and "12 speaker profiles" do not. */
+const COUNTS_PAGES = new RegExp(`\\bpages\\b|\\blanding page\\b|\\b(?:\\d{1,3}|single|${NUMWORD})[ -]?(?:web ?)?pager?\\b`, "i");
+const listsPages = (quote: string) => !/\d/.test(quote) && (pageCount(quote) ?? 0) >= 3;
 const CAN_EXCLUDE = new Set(["photos", "brand", "hosting"]);
 
 /** How many pages a quote states, if it states one number. */
@@ -30,7 +37,7 @@ export function pageCount(quote: string): number | undefined {
 function vagueFor(id: string, quote: string, clause: string): string | undefined {
   switch (id) {
     case "design":
-      if (/\b(?:theme|template|figma)\b/i.test(quote)) return;
+      if (!HAS_STYLE.test(quote) && /\b(?:theme|template|figma)\b|\b(?:dark|light|white|black)\s+(?:mode|background)\b|\bblack and white\b|\b(?:blue|red|green|yellow|orange|pink|purple|black|white|grey|gray|gold|maroon|brown)\b|#[0-9a-f]{6}\b/i.test(quote)) return;
       return /\b(?:like|jaise|similar to|inspired by|same as)\b/i.test(quote)
         ? "Names an example, but not which parts to copy."
         : "Style words mean different things to different people.";
@@ -46,6 +53,7 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
       return APPROX.test(clause) ? "The amount is approximate or flexible." : undefined;
     case "content":
     case "photos":
+      if (/\b(?:keep|reuse|same|existing|current)\b/i.test(quote)) return;
       if (NEGATION.test(quote)) return "Says what is not available, but not who will supply it.";
       return HAS_PERSON.test(quote) ? undefined : "Does not say who will supply this.";
     case "approver":
@@ -53,7 +61,7 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
     case "revisions":
       return new RegExp(`\\b(?:\\d|${NUMWORD})\\b`, "i").test(quote) ? undefined : "No number of rounds.";
     case "hosting":
-      return /\b(?:have|has|own|bought|need|move|new)\b/i.test(quote) ? undefined : "Does not say who has it.";
+      return /\b(?:have|has|own|bought|need|move|new|keep)\b/i.test(quote) ? undefined : "Does not say who has it.";
     case "languages":
       return /\b(?:multi-?lingual|bilingual)\b/i.test(quote) ? "Does not say which languages." : undefined;
     case "other_feature":
@@ -64,8 +72,12 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
   }
 }
 
+/** The date of an event, or of the client's own homework, is not the date the site is due. */
+const isOtherDate = (quote: string, sentence: string) =>
+  HAS_DATE.test(quote) && (!DUE.test(sentence) || /\b(?:suppl|send|provid|giv|writ)\w*\b.*\b(?:copy|text|captions?|content|photos?|images?|descriptions?)\b/i.test(sentence));
+
 /** Topics where plain code can test the words, so the model's own view of vagueness is not needed. */
-const CODE_DECIDES = new Set(["pages", "deadline", "budget", "revisions"]);
+const CODE_DECIDES = new Set(["pages", "design", "deadline", "budget", "revisions"]);
 
 function reasonAgainst(c: Candidate, message: string, start: number, end: number, exact: boolean): string | undefined {
   const quote = message.slice(start, end);
@@ -95,7 +107,9 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
   const items: (Item & { fromRules: boolean })[] = [];
   let dropped = 0;
 
-  const instructions = sentences(message).filter((s) => INSTRUCTION.test(s.text));
+  // A sentence aimed at the tool is set aside whole, whether the rules or the AI spotted it.
+  const spotted = candidates.filter((c) => c.kind === "instruction").map((c) => c.start ?? locate(message, c.quote)?.start);
+  const instructions = sentences(message).filter((s) => INSTRUCTION.test(s.text) || spotted.some((at) => at !== undefined && at >= s.start && at < s.start + s.text.length));
   for (const s of instructions) {
     items.push({
       id: `i${s.start}`, topic: "other", label: "unclear", quote: s.text, start: s.start, end: s.start + s.text.length,
@@ -104,7 +118,10 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
   }
 
   for (const raw of candidates) {
-    const c = isTopic(raw.topic) && raw.topic !== "features" ? raw : { ...raw, topic: "other" };
+    let c = isTopic(raw.topic) && raw.topic !== "features" ? raw : { ...raw, topic: "other" };
+    if (c.topic === "pages" && !COUNTS_PAGES.test(c.quote) && !listsPages(c.quote)) c = { ...c, topic: "other_feature" };
+    const at0 = c.start ?? locate(message, c.quote)?.start;
+    if (c.topic === "deadline" && at0 !== undefined && isOtherDate(c.quote, sentenceAround(message, at0))) c = { ...c, topic: "other" };
     const at = c.start !== undefined ? { start: c.start, end: c.start + c.quote.length, exact: true } : locate(message, c.quote);
     if (!at) {
       dropped++;
@@ -116,7 +133,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     const span = clauseAt(message, at.start, at.end);
     const before = message.slice(span.start, at.start);
     const canExclude = topic(c.topic).isFeature || CAN_EXCLUDE.has(c.topic);
-    const negated = (NEGATED_BEFORE.test(before) && !/\bnot (?:just|only|sure|yet)\b/i.test(before)) || NEGATED_AFTER.test(message.slice(at.end, span.end));
+    const negated = (NEGATED_BEFORE.test(before) && !/\bnot (?:just|only|sure|yet)\b/i.test(before)) || STARTS_WITH_NO.test(quote) || NEGATED_AFTER.test(message.slice(at.end, span.end));
     const excluded = canExclude && at.exact && negated && !HEDGE.test(message.slice(span.start, span.end));
 
     let reason = excluded ? undefined : reasonAgainst(c, message, at.start, at.end, at.exact);
@@ -154,7 +171,9 @@ function merge<T extends Item & { fromRules: boolean }>(items: T[]): T[] {
     if (general(i) && kept.some((k) => overlap(k, i) > 0)) continue;
     kept.push(i);
   }
-  return kept;
+  // One line about the client is enough. The longest says most.
+  const about = kept.filter((k) => k.topic === "business").sort((a, b) => b.quote.length - a.quote.length)[0];
+  return kept.filter((k) => k.topic !== "business" || k === about);
 }
 
 /** Two different answers to a question that has one answer: neither is Confirmed. */

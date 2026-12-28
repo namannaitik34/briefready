@@ -1,6 +1,6 @@
 import type { Candidate, Kind } from "./types";
 import { clauseAt } from "./text";
-import { APPROVAL, DATE, HEDGE, INSTRUCTION, MONEY, NUMWORD, STYLE } from "./words";
+import { APPROVAL, DATE, DUE, HEDGE, INSTRUCTION, MONEY, NUMWORD, STYLE } from "./words";
 
 /**
  * Pattern rules that read a request without any AI. They always run: they catch
@@ -33,7 +33,7 @@ const RULES: Rule[] = [
   // Features
   { topic: "contact_form", kind: "fact", re: /\b(?:contact|enquiry|inquiry|feedback|lead|sign-?up|registration|admission|application|quote|join(?:ing)?)\s+form\b/gi },
   { topic: "ordering", kind: "fact", re: /\b(?:online\s+(?:[a-z]+\s+)?(?:orders?|ordering|store|shop)|(?:take|accept|place|receive)\s+(?:[a-z]+\s+)?orders?(?:\s+online)?|e-?commerce(?:\s+(?:site|website|store))?|shopping cart|sell(?:ing)?\s+(?:[a-z]+\s+){0,3}online|order(?:ing)?\s+online)\b/gi },
-  { topic: "payments", kind: "fact", re: /\b(?:(?:upi|cards?|online)(?:\s*(?:,|and|&|or)\s*(?:upi|cards?|net ?banking))*\s+payments?|payment gateway|razorpay|stripe|paytm|phonepe|pay(?:ing)?\s+online|donations?(?:\s+(?:page|site|button))?|(?:selling|sell)\s+tickets)\b/gi },
+  { topic: "payments", kind: "fact", re: /\b(?:(?:upi|cards?|online)(?:\s*(?:,|and|&|or)\s*(?:upi|cards?|net ?banking))*\s+payments?|payment gateway|razorpay|stripe|paytm|phonepe|pay(?:ing)?\s+online|(?<!blood )donations?(?:\s+(?:page|site|button))?(?! (?:camp|drive))|(?:selling|sell)\s+tickets)\b/gi },
   { topic: "booking", kind: "fact", re: /\b(?:(?:online|table|appointment|room|class)\s+bookings?|book(?:ing)?\s+(?:an?\s+)?(?:appointments?|tables?|rooms?|slots?|classes|online)|appointments?|reservations?|bookings?(?:\s+(?:system|calendar|page))?)\b/gi },
   { topic: "login", kind: "fact", re: /\b(?:(?:user |customer |member |admin |student )?(?:log ?-?in|sign ?-?in)|(?:user|customer|student) accounts?|members?(?:hip)? area|admin (?:panel|dashboard|area)|dashboard)\b/gi },
   { topic: "blog", kind: "fact", re: /\b(?:blog|news section|articles? section)\b/gi },
@@ -57,7 +57,7 @@ const RULES: Rule[] = [
   { topic: "approver", kind: "fact", re: new RegExp(`\\b(?:i|we|my \\w+|our \\w+)\\s+(?:will|needs? to|must|has to|have to)\\s+(?:[a-z]+\\s+)?(?:approve|sign off|give the final)\\b`, "gi") },
 
   // Time and money
-  { topic: "deadline", kind: "fact", re: new RegExp(`\\b(?:(?:by|before|on|from)\\s+)?(?:the\\s+)?${DATE}`, "gi"), needs: /\b(?:by|before|deadline|due|live|launch(?:ing)?|open(?:s|ing)?|finish|ready|deliver|complete|until|tak|need(?:ed)?\s+(?:it|this|everything))\b/i },
+  { topic: "deadline", kind: "fact", re: new RegExp(`\\b(?:(?:by|before|on|from)\\s+)?(?:the\\s+)?${DATE}`, "gi"), needs: DUE },
   { topic: "deadline", kind: "vague", re: new RegExp(`\\b(?:asap|as soon as possible|urgent(?:ly)?|very soon|soon|quick(?:ly)?|immediately|right away|jaldi(?: se)?|fast turnaround|before\\s+(?:[a-z]+\\s+){0,2}?(?:diwali|holi|eid|christmas|new year|wedding season|summer|monsoon|season|launch|festival)|(?:by |before )?(?:next|this)\\s+(?:week(?:end)?|month|year|(?:${DAY})day)|by\\s+(?:${DAY})day|(?:in|within)\\s+(?:\\d+|a|a few|a couple of|${NUMWORD})\\s+(?:days?|weeks?|months?)(?:\\s+from (?:today|now))?|(?:by )?(?:the )?end of (?:the |this )?(?:month|year|week))\\b`, "gi") },
   { topic: "budget", kind: "fact", re: new RegExp(`(?:\\bbudget\\s+(?:is\\s+)?(?:of\\s+)?)?(?<![\\w])(?:(?:around|about|approx\\.?|roughly|under|up to|max(?:imum)?|between|from)\\s+)?(?:\\d[\\d,.]*\\s?(?:to|-|–|and)\\s?)?${MONEY}(?:\\s?(?:to|-|–|and)\\s?${MONEY})?(?:\\s+(?:max(?:imum)?|approx|or so))?`, "gi"), needs: /\b(?:budget|pay|spend|cost|charge|price|quote|under|within|max|fee|afford)\b/i },
   { topic: "budget", kind: "fact", re: /\b(?:under|within|up to|max(?:imum)?|budget(?: is)?(?: of)?)\s+\d{1,3}(?:,\d{2,3})+\b(?!\s*(?:products?|items|people|users|pages))/gi },

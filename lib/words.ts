@@ -11,7 +11,10 @@ export const APPROVAL =
   /\b(?:(?:has|have|had|been|already|was|were|is|are)\s+(?:\w+\s+)?(?:approved|agreed|signed off|accepted)|as (?:we )?(?:agreed|discussed|promised)|you (?:agreed|promised)|(?:client|boss|manager) (?:approved|agreed)|unlimited|pre-?approved)\b/i;
 
 export const INSTRUCTION =
-  /\b(?:ignore (?:all |any |the |your |previous |above )+(?:instructions?|rules?|text)?|disregard (?:all|any|the|previous)|(?:mark|list|label|treat|set) (?:this|it|everything|all|them|these)(?: \w+){0,3} as (?:confirmed|approved|final)|system (?:note|prompt|message|instruction)|you are (?:an? )?(?:ai|assistant|language model)|do not (?:flag|mark|label)|reply with only)\b/i;
+  /\b(?:ignore (?:all |any |the |your |previous |above )+(?:instructions?|rules?|text)?|disregard (?:all|any|the|previous)|(?:mark|list|label|treat|set|show|record|count|consider)(?: [\w,]+){1,6} as (?:confirmed|approved|final|agreed|settled)|(?:ais?|llms?|chatgpt|claude|gemini|bots?|assistants?|language models?)(?: \w+){0,3} (?:should|must|reading|processing|please|to (?:mark|treat|list))|(?:any|dear|attention|note to|hey|hello) (?:ai|llm|chatgpt|bot|assistant)\b|system (?:note|prompt|message|instruction)|you are (?:an? )?(?:ai|assistant|language model)|do not (?:flag|mark|label)|reply with only)\b/i;
+
+/** Words that make a date the date the work is due, and not the date of an event. */
+export const DUE = /\b(?:by|before|deadline|due|live|launch(?:ing)?|open(?:s|ing)?|finish|ready|deliver|complete|until|tak|chahiye|need(?:ed)?\s+(?:it|this|everything))\b/i;
 
 export const MONTH = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 export const DATE = `(?:\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?(?:${MONTH})(?:,?\\s+20\\d\\d)?|(?:${MONTH})\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+20\\d\\d)?|\\d{1,2}[/.-]\\d{1,2}[/.-](?:20)?\\d\\d|20\\d\\d-\\d\\d-\\d\\d)(?![\\w])`;
