@@ -86,7 +86,7 @@ export function Workspace() {
     const mine = (running.current = new AbortController());
     const reply = await readWithAi(trimmed, mine.signal);
     if (mine.signal.aborted) return;
-    const { review } = buildReview(trimmed, reply.candidates);
+    const { review } = buildReview(trimmed, reply.candidates, reply.job);
     setWork({ review, past: [], first: decide(review).range, reply, drafts: {} });
     setActive(null);
     setReading(false);

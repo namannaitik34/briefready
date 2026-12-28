@@ -9,12 +9,13 @@ const HAS_DATE = has(`\\b${DATE}`);
 const HAS_MONEY = has(`${MONEY}|\\d{1,3}(?:,\\d{2,3})+|${BARE_BUDGET.source}`);
 /** The client says a website is not what they want now. */
 const NO_SITE = /\b(?:don['’]?t|do not|not|no)\b[^.!?]{0,30}\b(?:web ?site|site)\b/i;
+const TO_US = /\b(?:you|your|please|pls|tell|let (?:me|us) know|send|share)\b|\?/i;
 const CHATTER = /\b(?:everything|nothing|all) else\b|\b(?:saw|seen|love[d]?|liked?|like|found) your\b|\byou(?:['’]re| are| were)? (?:the best|good|great|recommended)\b|\bcan we (?:talk|chat|call|meet)\b/i;
 /** Somebody named, or anybody who "will supply" or "is writing" something. */
 const SUPPLIES = "(?:writ|suppl|send|provid|giv|shar|tak|click|mak|handl|approv|sign|decid|translat|upload|edit|updat)";
 const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)\\.?\\s+\\w+)\\b|^[\\w’' ]+?\\s(?:will|must|should|to|is|are)\\s(?:going to\\s|to\\s)?${SUPPLIES}|^[\\w’']+\\s${SUPPLIES}`, "i");
 const NEGATION = /\b(?:don['’]?t|do not|does not|doesn['’]?t|no|not|cannot|can['’]?t|haven['’]?t|without|never|nahi)\b/i;
-const NEGATED_BEFORE = /\b(?:no|not|don['’]?t|do not|without|never|skip|drop|remove|leave out|forget|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
+const NEGATED_BEFORE = /\b(?:don['’]?t|do not|doesn['’]?t|does not|didn['’]?t|not looking for|not ready for|no need)\b(?:\s+(?:really|actually|even))?(?:\s+(?:want|need|like|for|of))?(?:\s+(?!have\b|has\b|but\b)[\w’']+){0,7}\s*$|\b(?:no|not|don['’]?t|do not|without|never|skip|drop|remove|leave out|forget|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
 const NEGATED_AFTER = /^\s*(?:is |are )?(?:nahi|not (?:needed|required|wanted|necessary))/i;
 const LIKE = /\b(?:like|jaise|similar to|inspired by|same as|(?:look|feel|style|vibe) of|loved?|fans? of)\b/i;
 const BETTER = /\b(?:faster|quicker|smoother|easier|better|nicer)\b/i;
@@ -41,7 +42,7 @@ const HOSTED = /\b(?:host\w*|domain|server)\b/i;
 /** How many pages a quote states, if it states one number. */
 export function pageCount(quote: string): number | undefined {
   if (/\blanding page\b/i.test(quote)) return 1;
-  const nums = [...quote.replace(/\b(?:the|new|old|this|that|each|last) one\b/gi, "").matchAll(new RegExp(`\\b(\\d{1,3}|single|${NUMWORD})\\b`, "gi"))].map((m) => toNumber(m[1]));
+  const nums = [...quote.replace(/\b(?:the|a|new|old|fresh|better|good|proper|this|that|each|last) one\b/gi, "").matchAll(new RegExp(`\\b(\\d{1,3}|single|${NUMWORD})\\b`, "gi"))].map((m) => toNumber(m[1]));
   if (nums.length === 1) return nums[0];
   if (nums.length === 0) {
     const named = quote.match(/\b(?!(?:the|a|an|one|web|each|every|this|that|same|new|per)\b)[a-z]+ page\b/gi) ?? [];
@@ -84,9 +85,12 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
       return /\b(?:have|has|own|bought|need|move|new|keep)\b/i.test(quote) ? undefined : "Does not say who has it.";
     case "languages":
       return /\b(?:multi-?lingual|bilingual)\b/i.test(quote) ? "Does not say which languages." : undefined;
+    case "brand":
+      return /\b(?:something|like|love|maybe|warm|bright|nice|colou?rful)\b/i.test(quote) && !/\b(?:have|has|attached|guide\w*)\b/i.test(quote) ? "A wish, not a finished logo or a colour guide." : undefined;
     case "seo":
       return /\b(?:basic|on-?page|technical|setup)\b/i.test(quote) ? undefined : "SEO can mean basic setup, keyword research or monthly work.";
     case "other_feature":
+      if (/^(?:a few|a couple of|few|some|several|many|a lot of|lots of)\b/i.test(quote)) return "No number given.";
       if (/^\d/.test(quote) && /\b(?:around|about|approx\w*|roughly|nearly|almost|over)\s*$/i.test(clause.slice(0, clause.indexOf(quote)))) return "The number is approximate.";
       return ONLY_STYLE.test(quote) || (BETTER.test(quote) && !/\d/.test(quote)) ? "Too general to build from." : undefined;
     default:
@@ -114,7 +118,7 @@ const onlyContact = (quote: string) =>
   !/\p{L}/u.test(quote.replace(/\b(?:please|call|ring|contact|reach|text|message|e-?mail|mail|write|whats ?app|phone|mobile|number|no|id|details?|me|us|him|her|my|our|the|is|on|at|to|or|and|for|by|karo|kare|par)\b/gi, ""));
 
 /** Topics where plain code can test the words, so the model's own view of vagueness is not needed. */
-const CODE_DECIDES = new Set(["business", "pages", "design", "deadline", "budget", "revisions"]);
+const CODE_DECIDES = new Set(["business", "brand", "pages", "design", "deadline", "budget", "revisions"]);
 
 function reasonAgainst(c: Candidate, message: string, start: number, end: number, exact: boolean): string | undefined {
   const quote = message.slice(start, end);
@@ -171,7 +175,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     if (c.topic === "deadline" && at0 !== undefined && isOtherDate(c.quote, sentenceAround(message, at0))) c = { ...c, topic: "other" };
     if (MAY_BE_STANDARD.has(c.topic) && (PLATFORM.test(c.quote.trim()) || (MEASURE.test(c.quote) && ![HAS_STYLE, QUALITY, HOSTED].some((re) => re.test(c.quote.replace(MEASURE, "")))))) c = { ...c, topic: "other", kind: c.kind === "vague" ? "fact" : c.kind };
     // Chatter around the job: the client's questions to us, and "we don't need a website, only a logo".
-    if (c.source === "ai" && ASKS_US.test(c.quote) && !NOT_JUST_ASKING.test(c.quote)) continue;
+    if (c.source === "ai" && (c.topic === "budget" || c.topic === "deadline" || TO_US.test(c.quote)) && ASKS_US.test(c.quote) && !NOT_JUST_ASKING.test(c.quote)) continue;
     if (c.source === "ai" && (c.topic === "other_feature" || c.topic === "other") && (NO_SITE.test(c.quote) || CHATTER.test(c.quote))) continue;
     if (c.topic === "deadline" && /^\W*quick(?:ly)?\W*$/i.test(c.quote) && /\bquick\s+(?:one|question|fix|job|call|chat|note|update|help|check|quote)\b/i.test(message)) continue;
     if (c.topic === "booking" && /\brsvp\b/i.test(c.quote)) c = { ...c, topic: "contact_form", kind: "fact" };
@@ -198,7 +202,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     const before = message.slice(span.start, at.start);
     const canExclude = topic(c.topic).isFeature || CAN_EXCLUDE.has(c.topic);
     const negated = (NEGATED_BEFORE.test(before) && !/\bnot (?:just|only|sure|yet)\b/i.test(before)) || STARTS_WITH_NO.test(quote) || NEGATED_AFTER.test(message.slice(at.end, span.end));
-    const excluded = canExclude && at.exact && negated && !HEDGE.test(message.slice(span.start, span.end));
+    const excluded = canExclude && at.exact && (negated || (c.kind === "exclusion" && NEGATION.test(quote) && !/\b(?:have|has|got)\b/i.test(quote))) && !/\b(?:don['’]?t|do not|doesn['’]?t) have\b/i.test(before) && !HEDGE.test(message.slice(span.start, span.end));
 
     const clause = message.slice(span.start, span.end);
     const past = PAST_WORK.test(clause) || (c.topic === "budget" && THEIR_PRICE.test(clause) && !/\b(?:budget|pay you|spend|for (?:the|this|a) (?:web ?)?(?:site|website|job|project|work))\b/i.test(clause));
@@ -234,7 +238,9 @@ function merge<T extends Item & { fromRules: boolean }>(items: T[]): T[] {
   for (const i of order) {
     const same = kept.find((k) => k.topic === i.topic && overlap(k, i) > 0);
     if (same) {
-      if (i.label === "unclear" && same.label === "confirmed" && !same.excluded) {
+      // The rules saw "login", the AI saw "don't want a login".
+      if (i.excluded && !same.excluded && !same.ignored) Object.assign(same, { excluded: true, label: "confirmed", reason: undefined });
+      else if (i.label === "unclear" && same.label === "confirmed" && !same.excluded) {
         same.label = "unclear";
         same.reason = i.reason;
       }

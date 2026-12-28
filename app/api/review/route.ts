@@ -2,7 +2,7 @@ import { makeLimiter } from "@/lib/limit";
 import { mask } from "@/lib/mask";
 import { propose, provider } from "@/lib/ai/providers";
 import { MAX_LENGTH, MIN_LENGTH } from "@/lib/review";
-import type { Candidate } from "@/lib/types";
+import type { Candidate, Job } from "@/lib/types";
 
 export const maxDuration = 60;
 
@@ -11,6 +11,8 @@ export interface ReviewReply {
   mode: "ai" | "basic";
   why?: "not_set_up" | "busy" | "failed";
   candidates: Candidate[];
+  /** The AI's reading of what kind of job this is. */
+  job?: Job;
 }
 
 const allowed = makeLimiter(Number(process.env.REVIEWS_PER_VISITOR_HOUR) || 100, Number(process.env.REVIEWS_PER_DAY) || 3000);
@@ -33,8 +35,8 @@ export async function POST(req: Request) {
 
   try {
     // Masked again here in case the caller did not do it. The message is never logged or stored.
-    const { candidates } = await propose(mask(message));
-    return reply({ mode: "ai", candidates });
+    const { candidates, job } = await propose(mask(message));
+    return reply({ mode: "ai", candidates, job });
   } catch (e) {
     console.error("AI review failed:", e instanceof Error ? e.name : "unknown error");
     const busy = e instanceof Error && /\b429\b/.test(e.message);

@@ -67,7 +67,7 @@ const RULES: Rule[] = [
   { topic: "budget", kind: "fact", re: new RegExp(`(?:\\bbudget\\s+(?:is\\s+)?(?:of\\s+)?)?(?<![\\w])(?:(?:around|about|approx\\.?|roughly|under|up to|max(?:imum)?|between|from)\\s+)?(?:\\d[\\d,.]*\\s?(?:to|-|–|and)\\s?)?${MONEY}(?:\\s?(?:to|-|–|and)\\s?${MONEY})?(?:\\s+(?:max(?:imum)?|approx|or so))?`, "gi"), needs: /\b(?:budget|pay|spend|cost|charge|price|quote|under|within|max|fee|afford|set aside|allocated)\b|(?:\/|\bper |\ban )\s?(?:hour|hr)\b/i },
   { topic: "budget", kind: "fact", re: /\b(?:under|within|up to|max(?:imum)?|budget(?: is)?(?: of)?)\s+\d{1,3}(?:,\d{2,3})+\b(?!\s*(?:products?|items|people|users|pages))/gi },
   { topic: "budget", kind: "fact", re: /\b(?:pay|paid|paying|spend|spent|quoted|charged|cost)\s+(?:(?:us|me|you|them|up to|around|about)\s+)?\d{1,3}(?:,\d{2,3})+\b(?!\s*(?:products?|items|people|users|pages))/gi },
-  { topic: "budget", kind: "fact", re: new RegExp(`${BARE_BUDGET.source}(?:\\s+max(?:imum)?\\b)?`, "gi") },
+  { topic: "budget", kind: "fact", re: new RegExp(`${BARE_BUDGET.source}(?:\\s?(?:rupees|rs|inr|dollars|usd|quid|bucks|pounds|euros?|gbp|aud|cad)\\b)?(?:\\s+max(?:imum)?\\b)?`, "gi") },
   { topic: "budget", kind: "vague", re: /\b(?:(?:i|we)\s+)?(?:haven['’]?t|have not)\s+(?:yet\s+)?(?:decided|fixed|set|finali[sz]ed)\s+(?:on\s+)?(?:(?:a|the|our|my)\s+)?budget\b/gi },
   { topic: "budget", kind: "vague", re: /\b(?:(?:my |our |the )?budget\s+(?:is\s+)?(?:a bit |very |quite )?(?:flexible|kam|not an issue|low|tight|small|open|not fixed|limited|no issue)|(?:flexible|low|small|tight|limited)\s+budget|reasonable (?:price|rate|cost)|(?<!too )cheap(?:est)?|affordable|best price|good price|kam budget)\b/gi },
 
