@@ -1,6 +1,6 @@
 import type { Candidate, Item, Job, Review } from "./types";
 import { settle } from "./checks";
-import { jobOf } from "./job";
+import { BIG_NAME, jobOf } from "./job";
 import { mask } from "./mask";
 import { findByRules } from "./rules";
 
@@ -8,7 +8,9 @@ export const MAX_LENGTH = 6000;
 export const MIN_LENGTH = 15;
 
 /** The AI reads the kind of job better than rules do. A web app is still a site, whatever it is called. */
-const kindOf = (text: string, items: Item[], ai?: Job): Job => (!ai ? jobOf(text, items) : ai === "app" && /\bweb[ -]?app/i.test(text) ? "website" : ai);
+const kindOf = (text: string, items: Item[], ai?: Job): Job => (!ai ? jobOf(text, items) : ai === "app" && /\bweb[ -]?app/i.test(text) ? "website"
+  // "A web page like Airbnb but for boats": too big for website hours, even if the AI calls it a website.
+  : ai === "website" && BIG_NAME.test(text) && jobOf(text, items) === "platform" ? "platform" : ai);
 
 /** Builds a review from a message, using the AI's proposals when there are any. */
 export function buildReview(message: string, fromAi: Candidate[] = [], job?: Job): { review: Review; dropped: number } {

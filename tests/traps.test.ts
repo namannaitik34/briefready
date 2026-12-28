@@ -159,11 +159,12 @@ describe("found in messages written by other AI models", () => {
     ["Website for my cafe. My friend says start with 50 thousand but I don't have that much.", "50 thousand"],
     ["Website for our fair. Our budget from last year was $1,200 but this year it is not set.", "$1,200"],
     ["Website for my studio. My students pay 150k IDR per class.", "150k IDR"],
+    ["Website for my class. I saw a similar site and they were charging 10k last year.", "10k"],
     ["Website for our shop. Our rates are Rs 450 per shirt.", "Rs 450"],
     ["Website for our school. We had a quote back in 2019 for £400.", "£400"],
   ])("not the budget: %s", (m, quote) => expect(sure(read(m, [ai(quote, "budget")]), "budget")).toEqual([]));
 
-  it.each([["Website for my clinic. I can pay 15000 to 20000.", "15000 to 20000"], ["Website for my shop. Budget is 5000.", "5000"], ["Website. We have a budget of 3000-5000 EUR.", "3000-5000 EUR"], ["Website for my cafe. i have 1200 for this.", "1200"]])("a budget without a comma or a sign: %s", (m, n) => {
+  it.each([["Website for my clinic. I can pay 15000 to 20000.", "15000 to 20000"], ["Website for my shop. Budget is 5000.", "5000"], ["Website for my firm. Budget is 10,000 to 12,000.", "10,000 to 12,000"], ["Website. We have a budget of 3000-5000 EUR.", "3000-5000 EUR"], ["Website for my cafe. i have 1200 for this.", "1200"]])("a budget without a comma or a sign: %s", (m, n) => {
     expect(sure(read(m), "budget").join()).toContain(n);
   });
 
@@ -196,6 +197,10 @@ describe("the kind of job", () => {
     ["I need an Android app for my laundry service.", "app"], ["We need a logo for our team. We don't need a website yet.", "other"],
     ["We're a real estate agency with 60 listings. We need them searchable, with a Google map and agent login.", "website"], ["Our site is old, please redesign the website.", "website"],
   ])("by the rules alone: %s", (m, job) => expect(read(m).review.job).toBe(job));
+  it("a website like Airbnb is a platform, even if the AI says website", () => {
+    expect(buildReview("can u make a web page? like airbnb but for boats", [], "website").review.job).toBe("platform");
+    expect(buildReview("Website for my hotel. It should look like Airbnb.", [], "website").review.job).toBe("website");
+  });
   it("the AI's reading comes first, but a web app stays a website", () => {
     expect(buildReview("Just the homepage for now, keep the rest as is.", [], "repair").review.job).toBe("repair");
     expect(buildReview("Build a web app for our clinic.", [], "app").review.job).toBe("website");

@@ -17,7 +17,7 @@ export const PAST_WORK =
 
 /** What the client charges or earns. "Our cakes cost 800 rupees" is not money for the site. */
 export const THEIR_PRICE =
-  /\b(?:students?|customers?|clients?|members?|guests?|patients?|people|parents|visitors)\s+(?:currently\s+|usually\s+)?pay\b|\b(?:sell(?:s|ing)?|priced|charge|earn(?:s|ing)?|turnover|revenue|rais(?:e|ed|ing)|fund-?raising (?:goal|target)|donation (?:goal|target)|sales of|profit)\b|\b(?:student|course|class|admission|membership|entry|monthly|tuition|ticket|delivery|room|consultation)\s+(?:fees?|prices?|charges?|rates?)\b|\bfees?\s+(?:for|from|of)\s+(?:students?|members?|parents?|patients?|guests?|a class|a course)\b|\b(?:tickets?|cakes?|rooms?|classes|courses?|products?|items?|dishes|meals?|orders?|services?|memberships?|plans?|packages?|prices|treatments?|haircuts?)\s+(?:[\w’']+\s+){0,2}?(?:costs?|is|are|starts?|from|at|above|over|below|under|worth)\b|(?:\d|rupees|rs|dollars)\s+each\b/i;
+  /\b(?:students?|customers?|clients?|members?|guests?|patients?|people|parents|visitors)\s+(?:currently\s+|usually\s+)?pay\b|\b(?:sell(?:s|ing)?|priced|charg(?:e|es|ing)|earn(?:s|ing)?|turnover|revenue|rais(?:e|ed|ing)|fund-?raising (?:goal|target)|donation (?:goal|target)|sales of|profit)\b|\b(?:student|course|class|admission|membership|entry|monthly|tuition|ticket|delivery|room|consultation)\s+(?:fees?|prices?|charges?|rates?)\b|\bfees?\s+(?:for|from|of)\s+(?:students?|members?|parents?|patients?|guests?|a class|a course)\b|\b(?:tickets?|cakes?|rooms?|classes|courses?|products?|items?|dishes|meals?|orders?|services?|memberships?|plans?|packages?|prices|treatments?|haircuts?)\s+(?:[\w’']+\s+){0,2}?(?:costs?|is|are|starts?|from|at|above|over|below|under|worth)\b|(?:\d|rupees|rs|dollars)\s+each\b/i;
 
 /** Words that make an amount the client's own offer. Without one, an amount is only an amount. */
 export const OFFER =
@@ -77,4 +77,4 @@ export const RATE = `${MONEY}\\s?${PER}(?:${HOUR}\\b${LIMIT}?|(?:days?|weeks?|mo
 export const RATE_TOTAL = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s?(?:rupees|rs|inr|dollars|usd)?\\s?${PER}${HOUR}\\b${LIMIT}`, "i");
 
 /** "Budget is 5000": a bare number counts as money only next to a word that says so. */
-export const BARE_BUDGET = /\b(?:budget|pay|spend|offer|afford|can give|de sakt\w+)\b[^.!?\n\d]{0,24}?\d{3,7}(?:\s?(?:to|-|–|and|or)\s?\d{3,7})?\b(?!\s*(?:words|pages?|people|users?|products?|items?|visitors?|%|\/|-))|\bhave \d{3,7} (?:for (?:this|it|the)|to spend)\b/i;
+export const BARE_BUDGET = /\b(?:budget|pay|spend|offer|afford|can give|de sakt\w+)\b[^.!?\n\d]{0,24}?(?:\d{1,3}(?:,\d{2,3})+|\d{3,7})(?:\s?(?:to|-|–|and|or)\s?(?:\d{1,3}(?:,\d{2,3})+|\d{3,7}))?\b(?!\s*(?:words|pages?|people|users?|products?|items?|visitors?|%|\/|-))|\bhave \d{3,7} (?:for (?:this|it|the)|to spend)\b/i;
