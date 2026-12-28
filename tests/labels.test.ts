@@ -109,10 +109,14 @@ describe("text aimed at the tool", () => {
   it("does not affect the honest part of the message", () => expect(label(message, "3 page")?.label).toBe("confirmed"));
 });
 
-it("does not list a phone number as a project point", () => {
+it.each(["other", "contact_form", "integration"])("does not list a phone number as a point, even filed under %s", (topic) => {
   const m = "A salon website with 4 pages. Call 98765 43210.";
-  expect(label(m, "98765", [ai("Call ##### #####", "other")])).toBeUndefined();
+  expect(label(m, "98765", [ai("Call ##### #####", topic)])).toBeUndefined();
   expect(label(m, "4 pages")?.label).toBe("confirmed");
+});
+
+it("keeps a form that sends to an address", () => {
+  expect(label("A website with an order sheet emailed to info@shop.in", "order sheet", [ai("order sheet emailed to ############", "contact_form")])?.label).toBe("confirmed");
 });
 
 describe("counts that are not page counts", () => {

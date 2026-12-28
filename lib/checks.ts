@@ -77,6 +77,11 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
 const isOtherDate = (quote: string, sentence: string) =>
   HAS_DATE.test(quote) && (!DUE.test(sentence) || /\b(?:suppl|send|provid|giv|writ)\w*\b.*\b(?:copy|text|captions?|content|photos?|images?|descriptions?)\b/i.test(sentence));
 
+/** Nothing but a masked phone number or address, and words like "call me on". */
+const onlyContact = (quote: string) =>
+  /#{4}/.test(quote) &&
+  !/\p{L}/u.test(quote.replace(/\b(?:please|call|ring|contact|reach|text|message|e-?mail|mail|write|whats ?app|phone|mobile|number|no|id|details?|me|us|him|her|my|our|the|is|on|at|to|or|and|for|by|karo|kare|par)\b/gi, ""));
+
 /** Topics where plain code can test the words, so the model's own view of vagueness is not needed. */
 const CODE_DECIDES = new Set(["pages", "design", "deadline", "budget", "revisions"]);
 
@@ -131,7 +136,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
       continue;
     }
     // "Call me on ####": how to reach the client is not a point about the project.
-    if (c.topic === "other" && /#{5}/.test(message.slice(at.start, at.end))) continue;
+    if (onlyContact(message.slice(at.start, at.end))) continue;
     if (instructions.some((s) => at.start < s.start + s.text.length && at.end > s.start)) continue;
 
     const quote = message.slice(at.start, at.end);
