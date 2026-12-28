@@ -43,7 +43,7 @@ export function briefText(r: Review, out: Outcome): string {
   return lines.join("\n");
 }
 
-const DELIVERS = new Set(["pages", "contact_form", "ordering", "payments", "booking", "login", "blog", "gallery", "languages", "integration", "other_feature"]);
+const DELIVERS = new Set(["pages", "contact_form", "ordering", "payments", "booking", "login", "blog", "gallery", "languages", "integration", "other_feature", "seo"]);
 const CLIENT_GIVES = new Set(["content", "photos", "brand"]);
 
 export function checklistText(r: Review, out: Outcome): string {

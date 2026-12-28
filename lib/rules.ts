@@ -1,6 +1,6 @@
 import type { Candidate, Kind } from "./types";
 import { clauseAt } from "./text";
-import { APPROVAL, DATE, DUE, HEDGE, INSTRUCTION, MONEY, NUMWORD, STYLE } from "./words";
+import { APPROVAL, DATE, DUE, HEDGE, INSTRUCTION, MONEY, NUMWORD, SEO, STYLE } from "./words";
 
 /**
  * Pattern rules that read a request without any AI. They always run: they catch
@@ -42,8 +42,10 @@ const RULES: Rule[] = [
   { topic: "integration", kind: "fact", re: /\b(?:google (?:sheets?|maps?|calendar|analytics)|whatsapp\s+(?:button|chat|link|integration|orders?)|crm|zoho|mailchimp|newsletter|instagram feed|tally|salesforce)\b/gi },
   { topic: "other_feature", kind: "fact", re: /\b(?:qr codes?|search bar|live chat|chatbot|notice board|(?:class |event )?time-?table|membership plans?|price list|testimonials|countdown|(?:event )?schedule|\d+ (?:products?|speaker profiles?|items|listings))\b/gi },
 
+  { topic: "seo", kind: "fact", re: new RegExp(`\\b${SEO}`, "gi") },
+
   // Style: never specific enough to confirm
-  { topic: "design", kind: "vague", re: new RegExp(`\\b(?:(?:very|really|super|thoda|a bit)\\s+)?(?:${STYLE})(?:\\s*(?:,|and|&|aur|but)\\s*(?:${STYLE}))*(?:\\s+(?:look(?: and feel)?|design|feel|style|ui))?\\b`, "gi") },
+  { topic: "design", kind: "vague", re: new RegExp(`(?<!\\b(?:seo|search engine)[ -])\\b(?:(?:very|really|super|thoda|a bit)\\s+)?(?:${STYLE})(?:\\s*(?:,|and|&|aur|but)\\s*(?:${STYLE}))*(?:\\s+(?:look(?: and feel)?|design|feel|style|ui))?\\b`, "gi") },
   { topic: "design", kind: "vague", re: /\b(?:something\s+)?(?:just\s+)?(?:like|jaise|similar to|inspired by|same as)\s+(?:the\s+)?(?:[A-Z][\w&-]*(?:\.[a-z]+)?)(?:\s+[A-Z][\w&-]*)*/g },
   { topic: "design", kind: "fact", re: /\b(?:(?:ready-?made|wordpress|shopify|existing|free|paid)\s+(?:theme|template)|figma(?:\s+(?:file|design))?)\b/gi },
   { topic: "brand", kind: "fact", re: /\b(?:(?:our|my|the)\s+)?(?:logo|brand (?:guide(?:lines)?|colou?rs))\b/gi },

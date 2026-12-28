@@ -41,6 +41,17 @@ export function RangePanel({ outcome, first, change }: { outcome: Outcome; first
         )}
         </Collapsible.Panel>
       </Collapsible.Root>
+      <Collapsible.Root className="explain">
+        <Collapsible.Trigger className="plain">How are these hours worked out?</Collapsible.Trigger>
+        <Collapsible.Panel>
+          <ul>
+            <li>The job is split into parts, such as pages, style and orders. Each part has a smallest and a largest number of hours.</li>
+            <li>A clear answer from the client brings the two numbers closer. An open point keeps them apart.</li>
+            <li>All the smallest numbers added together start the range. All the largest end it.</li>
+            <li>The AI only finds words in the message and never sets hours. These are starter numbers, so change them to match how you work.</li>
+          </ul>
+        </Collapsible.Panel>
+      </Collapsible.Root>
     </section>
   );
 }

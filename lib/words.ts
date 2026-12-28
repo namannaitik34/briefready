@@ -2,6 +2,10 @@
 export const STYLE =
   "modern|clean|simple|minimal(?:ist)?|elegant|classy|premium|professional|sleek|beautiful|attractive|eye-?catching|nice|cool|fresh|unique|world[- ]class|user[- ]friendly|easy to use|stylish|trendy|good[- ]looking|luxur(?:y|ious)|stunning|creative|impressive|high[- ]quality|top[- ]class|trustworthy|calm|bold|fun|warm|friendly|classic|accha|mast|sundar|badhiya";
 
+/** Being found on Google. "SEO-friendly" says nothing about style, and "our SEO agency" is a business, not a request. */
+export const SEO =
+  "(?:(?:basic|on-?page|technical|local)\\s+)?(?:seo(?:[ -](?:friendly|optimi[sz]ed|optimi[sz]ation|ready|setup))?|search engine optimi[sz](?:ation|ed)|rank(?:ing)?\\s+(?:\\w+\\s+){0,2}(?:on|in)\\s+google)\\b(?!\\s+(?:agency|company|firm|consultan\\w+|experts?|business|courses?|freelancer))";
+
 export const HEDGE =
   /\b(?:maybe|perhaps|might|possibly|probably|if (?:possible|there|we|it|budget|time)|unless|not (?:yet )?(?:sure|decided|final)|undecided|still (?:deciding|thinking|choosing)|tbd|would be nice|nice to have|optional(?:ly)?|eventually|later(?: on)?|in (?:the )?future|phase (?:2|two)|hopefully|ideally|depends|or something|or so|tentative(?:ly)?|thinking (?:of|about)|consider(?:ing)?|shayad|baad mein|dekhte hain)\b/i;
 

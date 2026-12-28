@@ -211,3 +211,13 @@ test("WhatsApp opens with the questions, and with the user's own edits", async (
   await page.getByLabel("Questions text").fill("Hi Asha & team, is 50% #1 fine?\nThanks");
   expect(await text(1)).toBe("Hi Asha & team, is 50% #1 fine?\nThanks");
 });
+
+test("the page explains how the hours are worked out", async ({ page }) => {
+  await review(page, BAKERY);
+  await expect(page.getByText("never sets hours")).toHaveCount(0);
+  await page.getByRole("button", { name: "How are these hours worked out?" }).click();
+  await expect(page.getByText("never sets hours")).toBeVisible();
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(extra).toBeLessThanOrEqual(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+});

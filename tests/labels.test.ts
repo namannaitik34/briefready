@@ -193,3 +193,31 @@ describe("exclusions and conflicts", () => {
     expect(pages[0].reason).toContain("8 pages");
   });
 });
+
+describe("SEO", () => {
+  const find = (m: string, more: Candidate[] = []) => buildReview(m, more).review.items;
+  it.each([
+    ["Website for my shop. Make it SEO-friendly.", "SEO-friendly"], ["Website for my shop. It should be seo friendly.", "seo friendly"],
+    ["Website for my shop. SEO chahiye.", "SEO"], ["Website for my shop. It must rank first on Google.", "rank first on Google"],
+  ])("is its own unclear point, not a style word: %s", (m, quote) => {
+    expect(find(m).filter((i) => i.topic === "design")).toEqual([]);
+    expect(find(m).find((i) => i.topic === "seo")).toMatchObject({ quote, label: "unclear" });
+  });
+  it.each(["design", "other", "other_feature", "integration"])("is moved there when the AI files it under %s", (topic) => {
+    const items = find("Website for my shop. Make it SEO-friendly.", [ai("Make it SEO-friendly", topic, "vague")]);
+    expect(items.filter((i) => /seo/i.test(i.quote)).map((i) => i.topic)).toEqual(["seo"]);
+  });
+  it("can be specific, or not wanted", () => {
+    expect(find("Website for my shop with basic SEO setup.").find((i) => i.topic === "seo")?.label).toBe("confirmed");
+    expect(find("Website for my shop. No SEO needed.").find((i) => i.topic === "seo")).toMatchObject({ excluded: true });
+  });
+  it("leaves an SEO business and ordinary style words alone", () => {
+    expect(find("Website for our SEO agency, modern and friendly.").map((i) => i.topic)).not.toContain("seo");
+    expect(find("Website for our SEO agency, modern and friendly.").some((i) => i.topic === "design" && i.quote.includes("friendly"))).toBe(true);
+  });
+  it("still asks what the site should do", async () => {
+    const { decide } = await import("@/lib/decisions");
+    const out = decide(buildReview("Website for my shop. Make it SEO-friendly.").review);
+    expect(out.decisions.map((d) => d.id)).toEqual(expect.arrayContaining(["features", "seo"]));
+  });
+});

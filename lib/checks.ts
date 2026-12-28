@@ -2,7 +2,7 @@ import type { Candidate, Item } from "./types";
 import { sentenceAround, sentences } from "./rules";
 import { clauseAt, locate } from "./text";
 import { isTopic, topic } from "./topics";
-import { ABOUT_BRIEF, APPROVAL, APPROX, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MONEY, NUMWORD, STYLE, toNumber } from "./words";
+import { ABOUT_BRIEF, APPROVAL, APPROX, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MONEY, NUMWORD, SEO, STYLE, toNumber } from "./words";
 
 const has = (src: string) => new RegExp(src, "i");
 const HAS_DATE = has(`\\b${DATE}`);
@@ -20,7 +20,10 @@ const STARTS_WITH_NO = /^(?:no|without|do not|don['’]?t|drop|remove|skip)\b/i;
 /** Says how many pages there are, or lists them. "Results page" and "12 speaker profiles" do not. */
 const COUNTS_PAGES = new RegExp(`\\bpages\\b|\\blanding page\\b|\\b(?:\\d{1,3}|single|${NUMWORD})[ -]?(?:web ?)?pager?\\b`, "i");
 const listsPages = (quote: string) => !/\d/.test(quote) && (pageCount(quote) ?? 0) >= 3;
-const CAN_EXCLUDE = new Set(["photos", "brand", "hosting"]);
+const CAN_EXCLUDE = new Set(["photos", "brand", "hosting", "seo"]);
+const IS_SEO = has(`\\b${SEO}`);
+/** The AI has no topic for SEO, so it files it under one of these. */
+const MAY_BE_SEO = new Set(["design", "other", "other_feature", "integration"]);
 
 /** How many pages a quote states, if it states one number. */
 export function pageCount(quote: string): number | undefined {
@@ -65,6 +68,8 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
       return /\b(?:have|has|own|bought|need|move|new|keep)\b/i.test(quote) ? undefined : "Does not say who has it.";
     case "languages":
       return /\b(?:multi-?lingual|bilingual)\b/i.test(quote) ? "Does not say which languages." : undefined;
+    case "seo":
+      return /\b(?:basic|on-?page|technical|setup)\b/i.test(quote) ? undefined : "SEO can mean basic setup, keyword research or monthly work.";
     case "other_feature":
       if (/^\d/.test(quote) && /\b(?:around|about|approx\w*|roughly|nearly|almost|over)\s*$/i.test(clause.slice(0, clause.indexOf(quote)))) return "The number is approximate.";
       return ONLY_STYLE.test(quote) ? "Too general to build from." : undefined;
@@ -132,6 +137,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
 
   for (const raw of candidates) {
     let c = isTopic(raw.topic) && raw.topic !== "features" ? raw : { ...raw, topic: "other" };
+    if (MAY_BE_SEO.has(c.topic) && IS_SEO.test(c.quote)) c = { ...c, topic: "seo" };
     if (c.topic === "pages" && !COUNTS_PAGES.test(c.quote) && !listsPages(c.quote)) c = { ...c, topic: "other_feature" };
     const at0 = c.start ?? locate(message, c.quote)?.start;
     if (c.topic === "deadline" && at0 !== undefined && isOtherDate(c.quote, sentenceAround(message, at0))) c = { ...c, topic: "other" };

@@ -97,6 +97,12 @@ export const TOPICS: Topic[] = [
     hint: "any other thing the site must do or contain, such as a schedule or QR code",
   },
   {
+    id: "seo", title: "Search (SEO)", openTitle: "What SEO includes", hasDetail: true, open: h(2, 10),
+    question: "Is basic search setup enough, or do you also want keyword research and page text written for it?",
+    options: [o("Basic setup only", 2), o("Setup, keywords and text", 6, 10)],
+    hint: "not used",
+  },
+  {
     id: "features", title: "What the site does", openTitle: "What visitors can do", open: h(2, 20),
     question: "What should visitors be able to do on the site, apart from reading it?",
     options: [o("Read and get in touch", 2), o("Order, book or pay", 10, 20)],
@@ -160,4 +166,6 @@ export const TOPICS: Topic[] = [
 const BY_ID = new Map(TOPICS.map((t) => [t.id, t]));
 export const topic = (id: string): Topic => BY_ID.get(id) ?? BY_ID.get("other")!;
 export const isTopic = (id: string) => BY_ID.has(id);
-export const AI_TOPICS = TOPICS.filter((t) => t.id !== "features");
+/** Plain code finds these two, so the prompt the model was tested with stays the same. */
+const NOT_FOR_AI = new Set(["features", "seo"]);
+export const AI_TOPICS = TOPICS.filter((t) => !NOT_FOR_AI.has(t.id));
