@@ -48,8 +48,8 @@ const RULES: Rule[] = [
   { topic: "seo", kind: "fact", re: new RegExp(`\\b${SEO}`, "gi") },
 
   // Style: never specific enough to confirm
-  { topic: "design", kind: "vague", re: new RegExp(`(?<!\\b(?:seo|search engine|mobile|phone)[ -])(?!professionals?\\s+(?:to|who|web|developers?|designers?|team|help|freelancers?)\\b)\\b(?:(?:very|really|super|thoda|a bit)\\s+)?(?:${STYLE})(?:\\s*(?:,|and|&|aur|but)\\s*(?:${STYLE}))*(?:\\s+(?:look(?: and feel)?|design|feel|style|ui))?\\b`, "gi") },
-  { topic: "design", kind: "vague", re: /\b(?:something\s+)?(?:just\s+)?(?:like|jaise|similar to|inspired by|same as)\s+(?:the\s+)?(?:[A-Z][\w&-]*(?:\.[a-z]+)?)(?:\s+[A-Z][\w&-]*)*/g },
+  { topic: "design", kind: "vague", re: new RegExp(`(?<!\\b(?:seo|search engine|mobile|phone)[ -])(?!(?:professionals?|creative|friendly)\\s+(?:to|who|web|developers?|designers?|team|help|freelancers?|agency|studio|company|firm)\\b)\\b(?:(?:very|really|super|thoda|a bit)\\s+)?(?:${STYLE})(?:\\s*(?:,|and|&|aur|but)\\s*(?:${STYLE}))*(?:\\s+(?:look(?: and feel)?|design|feel|style|ui))?\\b`, "gi") },
+  { topic: "design", kind: "vague", re: /\b(?:something\s+)?(?:just\s+)?(?:like|jaise|similar to|inspired by|same as)\s+(?:the\s+)?(?!(?:I|We|A|An|The|My|Our|You)\b)(?:[A-Z][\w&-]*(?:\.[a-z]+)?)(?:\s+[A-Z][\w&-]*)*/g },
   { topic: "design", kind: "fact", re: /\b(?:(?:ready-?made|wordpress|shopify|existing|free|paid)\s+(?:theme|template)|figma(?:\s+(?:file|design))?)\b/gi },
   { topic: "brand", kind: "fact", re: /\b(?:(?:our|my|the)\s+)?(?:logo|brand (?:guide(?:lines)?|colou?rs))\b/gi },
 

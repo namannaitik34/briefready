@@ -152,3 +152,58 @@ describe("work that is not a website gets no hours", () => {
     expect(read(m).out.site).toBe(true);
   });
 });
+
+describe("found in messages written by other AI models", () => {
+  it.each([
+    ["Website for my cafe. I can pay 500. Actually, make it 400 because I'm just starting out.", "pay 500"],
+    ["Website for my cafe. My friend says start with 50 thousand but I don't have that much.", "50 thousand"],
+    ["Website for our fair. Our budget from last year was $1,200 but this year it is not set.", "$1,200"],
+    ["Website for my studio. My students pay 150k IDR per class.", "150k IDR"],
+    ["Website for our shop. Our rates are Rs 450 per shirt.", "Rs 450"],
+    ["Website for our school. We had a quote back in 2019 for £400.", "£400"],
+  ])("not the budget: %s", (m, quote) => expect(sure(read(m, [ai(quote, "budget")]), "budget")).toEqual([]));
+
+  it.each([["Website for my clinic. I can pay 15000 to 20000.", "15000 to 20000"], ["Website for my shop. Budget is 5000.", "5000"], ["Website. We have a budget of 3000-5000 EUR.", "3000-5000 EUR"], ["Website for my cafe. i have 1200 for this.", "1200"]])("a budget without a comma or a sign: %s", (m, n) => {
+    expect(sure(read(m), "budget").join()).toContain(n);
+  });
+
+  it("a date for sending content, or in the life of the client, is not the deadline", () => {
+    for (const [m, q] of [["Our site needs work. Content will come from our team by 20 January.", "by 20 January"], ["Website for our centre, needed soon. Our fiscal year ends September 30.", "September 30"]])
+      expect(sure(read(m, [ai(q, "deadline")]), "deadline"), m).toEqual([]);
+  });
+
+  it("the client's own questions are not points", () => {
+    const r = read("Website for my shop with 4 pages. How much? When can you start? Please send your portfolio.", [ai("How much?", "budget", "vague"), ai("When can you start?", "deadline", "vague"), ai("Please send your portfolio", "other")]);
+    expect(r.items.map((i) => i.topic)).not.toEqual(expect.arrayContaining(["budget"]));
+    expect(r.items.some((i) => /start|portfolio/.test(i.quote))).toBe(false);
+  });
+
+  it("'not this, just that' rules out only the first part", () => {
+    const r = read("Website for my clinic. I don't want a booking system, just a simple form.", [ai("I don't want a booking system, just a simple form", "contact_form", "exclusion")]);
+    expect(r.items.find((i) => i.excluded)).toMatchObject({ topic: "booking" });
+    expect(r.items.some((i) => i.excluded && i.topic === "contact_form")).toBe(false);
+  });
+
+  it("a no several words away still counts", () => {
+    expect(read("Website for our school. We don't want anything where you have to log in.").items.find((i) => i.topic === "login")).toMatchObject({ excluded: true });
+  });
+});
+
+describe("the kind of job", () => {
+  it.each([
+    ["Contact form on our WordPress site stopped sending emails. Will pay $50.", "repair"], ["can u fix the contact form on my site? its not sending emails", "repair"],
+    ["We want a marketplace where sellers list items and we take 8% commission.", "platform"], ["I want to build a platform like Airbnb for camping sites. Hosts list their land.", "platform"],
+    ["I need an Android app for my laundry service.", "app"], ["We need a logo for our team. We don't need a website yet.", "other"],
+    ["We're a real estate agency with 60 listings. We need them searchable, with a Google map and agent login.", "website"], ["Our site is old, please redesign the website.", "website"],
+  ])("by the rules alone: %s", (m, job) => expect(read(m).review.job).toBe(job));
+  it("the AI's reading comes first, but a web app stays a website", () => {
+    expect(buildReview("Just the homepage for now, keep the rest as is.", [], "repair").review.job).toBe("repair");
+    expect(buildReview("Build a web app for our clinic.", [], "app").review.job).toBe("website");
+  });
+  it("a repair asks about the problem and access, never about pages or style", () => {
+    const { out } = read("Contact form on our WordPress site stopped sending emails.");
+    expect(out.site).toBe(false);
+    expect(out.questions.map((q) => q.id).slice(0, 2)).toEqual(["problem", "access"]);
+    expect(out.decisions.map((d) => d.id)).not.toEqual(expect.arrayContaining(["pages"]));
+  });
+});

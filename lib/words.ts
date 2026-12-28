@@ -77,4 +77,4 @@ export const RATE = `${MONEY}\\s?${PER}(?:${HOUR}\\b${LIMIT}?|(?:days?|weeks?|mo
 export const RATE_TOTAL = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s?(?:rupees|rs|inr|dollars|usd)?\\s?${PER}${HOUR}\\b${LIMIT}`, "i");
 
 /** "Budget is 5000": a bare number counts as money only next to a word that says so. */
-export const BARE_BUDGET = /\b(?:budget|pay|spend|offer|afford|can give|de sakt\w+)\b[^.!?\n\d]{0,24}?\d{3,7}(?:\s?(?:to|-|–|and|or)\s?\d{3,7})?\b(?!\s*(?:words|pages?|people|users?|products?|items?|visitors?|%|\/|-))/i;
+export const BARE_BUDGET = /\b(?:budget|pay|spend|offer|afford|can give|de sakt\w+)\b[^.!?\n\d]{0,24}?\d{3,7}(?:\s?(?:to|-|–|and|or)\s?\d{3,7})?\b(?!\s*(?:words|pages?|people|users?|products?|items?|visitors?|%|\/|-))|\bhave \d{3,7} (?:for (?:this|it|the)|to spend)\b/i;

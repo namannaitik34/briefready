@@ -15,7 +15,7 @@ const CHATTER = /\b(?:everything|nothing|all) else\b|\b(?:saw|seen|love[d]?|like
 const SUPPLIES = "(?:writ|suppl|send|provid|giv|shar|tak|click|mak|handl|approv|sign|decid|translat|upload|edit|updat)";
 const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)\\.?\\s+\\w+)\\b|^[\\w’' ]+?\\s(?:will|must|should|to|is|are)\\s(?:going to\\s|to\\s)?${SUPPLIES}|^[\\w’']+\\s${SUPPLIES}`, "i");
 const NEGATION = /\b(?:don['’]?t|do not|does not|doesn['’]?t|no|not|cannot|can['’]?t|haven['’]?t|without|never|nahi)\b/i;
-const NEGATED_BEFORE = /\b(?:don['’]?t|do not|doesn['’]?t|does not|didn['’]?t|not looking for|not ready for|no need)\b(?:\s+(?:really|actually|even))?(?:\s+(?:want|need|like|for|of))?(?:\s+(?!have\b|has\b|but\b)[\w’']+){0,7}\s*$|\b(?:no|not|don['’]?t|do not|without|never|skip|drop|remove|leave out|forget|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
+const NEGATED_BEFORE = /\b(?:don['’]?t|do not|doesn['’]?t|does not|didn['’]?t|not looking for|not ready for|no need)\b(?:\s+(?:really|actually|even))?(?:\s+(?:want|need|like|for|of))?(?:\s+(?!have\b(?! to\b)|has\b|but\b)[\w’']+){0,7}\s*$|\b(?:no|not|don['’]?t|do not|without|never|skip|drop|remove|leave out|forget|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
 const NEGATED_AFTER = /^\s*(?:is |are )?(?:nahi|not (?:needed|required|wanted|necessary))/i;
 const LIKE = /\b(?:like|jaise|similar to|inspired by|same as|(?:look|feel|style|vibe) of|loved?|fans? of)\b/i;
 const BETTER = /\b(?:faster|quicker|smoother|easier|better|nicer)\b/i;
@@ -86,7 +86,7 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
     case "languages":
       return /\b(?:multi-?lingual|bilingual)\b/i.test(quote) ? "Does not say which languages." : undefined;
     case "brand":
-      return /\b(?:something|like|love|maybe|warm|bright|nice|colou?rful)\b/i.test(quote) && !/\b(?:have|has|attached|guide\w*)\b/i.test(quote) ? "A wish, not a finished logo or a colour guide." : undefined;
+      return /\b(?:something|like|love|maybe|simple|warm|bright|nice|colou?rful)\b/i.test(quote) && !/\b(?:have|has|attached|guide\w*)\b/i.test(quote) ? "A wish, not a finished logo or a colour guide." : undefined;
     case "seo":
       return /\b(?:basic|on-?page|technical|setup)\b/i.test(quote) ? undefined : "SEO can mean basic setup, keyword research or monthly work.";
     case "other_feature":
@@ -162,6 +162,16 @@ function onlyTheNo(c: Candidate): Candidate {
   return { ...c, quote, topic: NO_TOPICS.find(([re]) => re.test(quote))?.[1] ?? c.topic };
 }
 
+/** "I can pay 500. Actually, make it 400." */
+const SECOND_THOUGHT = /^[^.!?\n]{0,60}[.!?,;\n–—-]\s*(?:but |oh |and |no[, ]+)*(?:actually|wait|sorry|correction|scratch that|i mean|on second thoughts?|make (?:it|that)|let['’]?s (?:say|make))\b([^.!?\n]{0,70})/i;
+function takenBack(id: string, after: string): boolean {
+  const next = after.match(SECOND_THOUGHT)?.[1];
+  if (!next) return false;
+  if (id === "budget") return /\d{2,}/.test(next) && !HAS_DATE.test(next) && !/\bpages?\b/i.test(next);
+  if (id === "deadline") return HAS_DATE.test(next) || /\b(?:next|this|after|later|earlier|sooner)\b/i.test(next);
+  return id === "pages" && COUNTS_PAGES.test(next);
+}
+
 /** The AI sometimes files a plain request for a feature as an instruction. Anything that touches the brief itself stays set aside. */
 const isBuildOrder = (c: Candidate, sentence: string) =>
   isTopic(c.topic) && !!topic(c.topic).isFeature && BUILD_ORDER.test(sentence) && !ABOUT_BRIEF.test(sentence);
@@ -227,7 +237,8 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     const excluded = canExclude && at.exact && (negated || (c.kind === "exclusion" && NEGATION.test(quote) && !/\b(?:have|has|got)\b/i.test(quote))) && !/\b(?:don['’]?t|do not|doesn['’]?t) have\b/i.test(before) && !HEDGE.test(message.slice(span.start, span.end));
 
     const clause = message.slice(span.start, span.end);
-    const past = PAST_WORK.test(clause) || (c.topic === "budget" && THEIR_PRICE.test(clause) && !/\b(?:budget|pay you|spend|for (?:the|this|a) (?:web ?)?(?:site|website|job|project|work))\b/i.test(clause));
+    // "Rs 450 per shirt" is what the client charges. Work is paid by the hour, day, month or page.
+    const past = PAST_WORK.test(clause) || (c.topic === "budget" && HAS_RATE.test(quote) && !/(?:hours?|hrs?|days?|weeks?|months?|mo|years?|pages?)\b/i.test(quote)) || (c.topic === "budget" && THEIR_PRICE.test(clause) && !/\b(?:budget|pay you|spend|for (?:the|this|a) (?:web ?)?(?:site|website|job|project|work))\b/i.test(clause));
     if ((past && HAS_PAST.has(c.topic) && (c.topic === "pages" || /\d/.test(quote))) || (c.topic === "design" && HAS_MONEY.test(quote) && past)) {
       items.push({ id: `${c.topic}-${at.start}`, topic: c.topic, label: "unclear", quote, start: at.start, end: at.end, reason: PAST, ignored: true, fromRules: c.source === "rules" });
       continue;
@@ -244,6 +255,10 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
 
   let kept = merge(items);
   flagConflicts(kept, message);
+  for (const i of kept) if (i.label === "confirmed" && !i.excluded && takenBack(i.topic, message.slice(i.end, i.end + 110))) {
+    i.label = "unclear";
+    i.reason = "The client changes this straight after.";
+  }
   kept = kept.filter((i) => !isComment(i, kept));
   return { items: kept.sort((a, b) => a.start - b.start || a.end - b.end).map(({ fromRules: _, ...i }) => i), dropped };
 }
