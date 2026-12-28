@@ -4,6 +4,7 @@ import { briefText, checklistText, questionsText } from "@/lib/brief";
 import type { Outcome } from "@/lib/decisions";
 import type { Review } from "@/lib/types";
 import { CopyButton } from "./CopyButton";
+import { WhatsAppLink } from "./WhatsAppLink";
 
 type Doc = "brief" | "checklist" | "questions";
 /** What the user typed, and the generated text it was based on. */
@@ -52,6 +53,7 @@ export function Documents({ review, outcome, drafts, setDrafts }: {
               rows={Math.min(28, Math.max(8, shown(d).split("\n").length + 1))} />
             <div className="doc-actions">
               <CopyButton main text={shown(d)} label={`Copy ${NAMES[d].toLowerCase()}`} />
+              {d === "questions" && shown(d).trim() && <WhatsAppLink text={shown(d)} />}
               <CopyButton text={`${shown("brief")}\n\n${shown("checklist")}`} label="Copy brief and checklist" />
               {draft && !stale && <button className="plain" onClick={reset}>Discard my edits</button>}
             </div>

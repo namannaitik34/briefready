@@ -6,6 +6,7 @@ import type { Outcome } from "@/lib/decisions";
 import type { Answer, Decision, Review } from "@/lib/types";
 import { CopyButton } from "./CopyButton";
 import { HoursInput } from "./HoursInput";
+import { WhatsAppLink } from "./WhatsAppLink";
 
 export function Questions({ review, outcome, change }: { review: Review; outcome: Outcome; change: (f: (r: Review) => Review) => void }) {
   const answered = outcome.decisions.filter((d) => d.answer);
@@ -27,7 +28,12 @@ export function Questions({ review, outcome, change }: { review: Review; outcome
     <section aria-labelledby="questions-title">
       <div className="card-head">
         <h2 id="questions-title">Ask these first</h2>
-        {questions.length > 0 && <CopyButton text={questionsText(questions)} label="Copy questions" />}
+        {questions.length > 0 && (
+          <div className="head-actions">
+            <CopyButton text={questionsText(questions)} label="Copy questions" />
+            <WhatsAppLink text={questionsText(questions)} />
+          </div>
+        )}
       </div>
       {questions.length > 0 ? (
         <>

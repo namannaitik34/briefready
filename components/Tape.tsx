@@ -8,8 +8,8 @@ export function Tape({ now, first, label, small: narrow }: { now: Hours; first: 
   const step = STEPS.find((s) => top / s <= 12) ?? 1000;
   const small = step <= 2 ? step / 2 : step / 5;
   const ticks = Array.from({ length: Math.floor(top / small) + 1 }, (_, i) => Math.round(i * small * 10) / 10);
-  /** On a small tape, a number beside an edge line would run into it. */
-  const clear = (t: number) => !narrow || [now.low, now.high].every((edge) => Math.abs(edge - t) > top * 0.04);
+  /** On a small tape, a number beside an edge line would run into it, and one at the end would be cut off. */
+  const clear = (t: number) => !narrow || (t < top * 0.96 && [now.low, now.high].every((edge) => Math.abs(edge - t) > top * 0.04));
   const at = (n: number) => `${(n / top) * 100}%`;
   return (
     <div className="tape" role="img" aria-label={label}>

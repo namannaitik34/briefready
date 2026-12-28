@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Outcome } from "@/lib/decisions";
 import type { Hours, Review } from "@/lib/types";
 import { HoursInput } from "./HoursInput";
+import { Price } from "./Price";
 import { Tape } from "./Tape";
 
 export function RangePanel({ outcome, first, change }: { outcome: Outcome; first: Hours; change: (f: (r: Review) => Review) => void }) {
@@ -22,6 +23,7 @@ export function RangePanel({ outcome, first, change }: { outcome: Outcome; first
         {gap > 0 ? <>The open points leave <strong>{gap} hours</strong> of doubt.</> : "No doubt left in the hours."}
         {(first.low !== low || first.high !== high) && <> It started at {first.low} to {first.high}.</>}
       </p>
+      <Price outcome={outcome} />
       <Collapsible.Root open={editing} onOpenChange={setEditing}>
         <Collapsible.Trigger className="ghost">{editing ? "Hide the hours" : "Change the hours"}</Collapsible.Trigger>
         <Collapsible.Panel>

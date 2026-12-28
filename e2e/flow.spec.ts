@@ -144,6 +144,7 @@ test("no accessibility problems that axe can find", async ({ page }) => {
   expect(await problems()).toEqual([]);
   await review(page, BAKERY);
   await page.getByRole("button", { name: "Order form only" }).click();
+  await page.getByLabel("Your hourly rate").fill("500");
   expect(await problems()).toEqual([]);
   await page.getByRole("button", { name: "Change the hours" }).click();
   await expect(page.getByLabel("Style: largest hours")).toBeVisible();
@@ -173,4 +174,40 @@ test("a marked phrase leads to its point, and back", async ({ page }) => {
   await page.getByRole("button", { name: "contact form" }).first().click();
   await expect(page.locator("mark.on")).toHaveText("contact form");
   await expect(page.locator("mark.on")).toBeInViewport({ ratio: 0.9 });
+});
+
+test("the hourly rate shows a price, checks the budget and stays private", async ({ page }) => {
+  await review(page, "Website for my gym. 5 pages and a contact form. Budget is ₹10,000. I will send the photos.");
+  await expect(page.getByTestId("price")).toHaveCount(0);
+  await page.getByLabel("Your hourly rate").fill("700");
+  const hours = (await range(page).innerText()).match(/\d+/g)!.map(Number);
+  const rupees = (n: number) => `₹${(n * 700).toLocaleString("en-IN")}`;
+  await expect(page.getByTestId("price")).toHaveText(`${rupees(hours[0])} to ${rupees(hours[1])}`);
+  await expect(page.getByTestId("budget-check")).toHaveText(`Their budget of ₹10,000 pays for 14 hours. The job needs at least ${hours[0]}.`);
+  for (const tab of ["Brief", "Checklist", "Questions"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(page.getByLabel(`${tab} text`)).not.toHaveValue(new RegExp(`700|${rupees(hours[0])}|${rupees(hours[1])}|pays for`));
+  }
+  await page.getByLabel("Currency").selectOption("$");
+  await expect(page.getByTestId("budget-check")).toContainText("can’t be compared");
+  await page.reload();
+  await expect(page.getByLabel("Your hourly rate")).toHaveValue("700");
+  await expect(page.getByLabel("Currency")).toHaveValue("$");
+});
+
+test("WhatsApp opens with the questions, and with the user's own edits", async ({ page }) => {
+  await review(page, BAKERY);
+  await page.getByLabel("Your hourly rate").fill("731");
+  const link = page.getByRole("link", { name: "Send on WhatsApp" });
+  const text = async (n: number) => {
+    const url = new URL((await link.nth(n).getAttribute("href"))!);
+    expect(url.origin + url.pathname).toBe("https://wa.me/");
+    return url.searchParams.get("text")!;
+  };
+  await expect(link).toHaveCount(1);
+  expect(await text(0)).toContain("1. About “online cake orders”");
+  expect(await text(0)).not.toMatch(/731|\bhours\b|₹/);
+  await page.getByRole("tab", { name: "Questions" }).click();
+  await page.getByLabel("Questions text").fill("Hi Asha & team, is 50% #1 fine?\nThanks");
+  expect(await text(1)).toBe("Hi Asha & team, is 50% #1 fine?\nThanks");
 });

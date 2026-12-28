@@ -40,7 +40,7 @@ flowchart LR
 
 1. **Finding.** The AI returns only words copied from the message, a topic and a kind. It can't set a label, add text or suggest hours. The pattern rules always run too.
 2. **Checking.** `lib/checks.ts` sets every label. A quote must be in the message. Style words, maybes, approximate numbers and claims that something was "already approved" are never Confirmed. A deadline needs a date, a budget needs an amount, and two different answers cancel each other.
-3. **Sizing.** `lib/decisions.ts` adds up the freelancer's own smallest and largest hours for each point. Starter values can be changed. They never appear in the brief or the questions.
+3. **Sizing.** `lib/decisions.ts` adds up the freelancer's own smallest and largest hours for each point. Starter values can be changed. With an hourly rate, `lib/price.ts` shows the same range as a price and compares it with the client's budget. Neither hours nor prices appear in the brief or the questions.
 4. **Writing.** `lib/brief.ts` builds the brief and checklist from confirmed points. The rest reads "To be confirmed", and anything the freelancer types is marked "Added by you".
 
 If the AI is slow, down or over its limit, the review continues with the rules alone.
@@ -66,7 +66,7 @@ Open-source parts: [Base UI](https://base-ui.com) for the tabs, the hours panel 
 
 ## Privacy
 
-Phone numbers and email addresses are hidden in the browser before the message is sent. The server does not store or log them. The masked message goes to Adaption, which runs the model, with storage turned off in the request. The draft is kept in the open browser tab only.
+Phone numbers and email addresses are hidden in the browser before the message is sent. The server does not store or log them. The masked message goes to Adaption, which runs the model, with storage turned off in the request. The draft is kept in the open browser tab only. The hourly rate, if one is typed, is remembered on that device and never sent anywhere.
 
 ## Tests
 
