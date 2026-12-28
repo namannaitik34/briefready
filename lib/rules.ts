@@ -1,6 +1,6 @@
 import type { Candidate, Kind } from "./types";
 import { clauseAt } from "./text";
-import { APPROVAL, DATE, DUE, HEDGE, INSTRUCTION, MONEY, NUMWORD, SEO, STYLE } from "./words";
+import { APPROVAL, BARE_BUDGET, DATE, DUE, HEDGE, INSTRUCTION, MONEY, NUMWORD, SEO, STYLE } from "./words";
 
 /**
  * Pattern rules that read a request without any AI. They always run: they catch
@@ -43,10 +43,12 @@ const RULES: Rule[] = [
   { topic: "integration", kind: "fact", re: /\b(?:google (?:sheets?|maps?|calendar|analytics)|whatsapp\s+(?:button|chat|link|integration|orders?)|crm|zoho|mailchimp|newsletter|instagram feed|tally|salesforce)\b/gi },
   { topic: "other_feature", kind: "fact", re: /\b(?:qr codes?|search bar|live chat|chatbot|notice board|(?:class |event )?time-?table|membership plans?|price list|testimonials|countdown|(?:event )?schedule|\d+ (?:products?|speaker profiles?|items|listings))\b/gi },
 
+  { topic: "other", kind: "fact", re: /\b(?:(?:mobile|phone)[ -](?:friendly|responsive)|responsive)\b/gi },
+  { topic: "contact_form", kind: "fact", re: /\brsvp(?:\s+form)?\b/gi },
   { topic: "seo", kind: "fact", re: new RegExp(`\\b${SEO}`, "gi") },
 
   // Style: never specific enough to confirm
-  { topic: "design", kind: "vague", re: new RegExp(`(?<!\\b(?:seo|search engine|mobile|phone)[ -])\\b(?:(?:very|really|super|thoda|a bit)\\s+)?(?:${STYLE})(?:\\s*(?:,|and|&|aur|but)\\s*(?:${STYLE}))*(?:\\s+(?:look(?: and feel)?|design|feel|style|ui))?\\b`, "gi") },
+  { topic: "design", kind: "vague", re: new RegExp(`(?<!\\b(?:seo|search engine|mobile|phone)[ -])(?!professionals?\\s+(?:to|who|web|developers?|designers?|team|help|freelancers?)\\b)\\b(?:(?:very|really|super|thoda|a bit)\\s+)?(?:${STYLE})(?:\\s*(?:,|and|&|aur|but)\\s*(?:${STYLE}))*(?:\\s+(?:look(?: and feel)?|design|feel|style|ui))?\\b`, "gi") },
   { topic: "design", kind: "vague", re: /\b(?:something\s+)?(?:just\s+)?(?:like|jaise|similar to|inspired by|same as)\s+(?:the\s+)?(?:[A-Z][\w&-]*(?:\.[a-z]+)?)(?:\s+[A-Z][\w&-]*)*/g },
   { topic: "design", kind: "fact", re: /\b(?:(?:ready-?made|wordpress|shopify|existing|free|paid)\s+(?:theme|template)|figma(?:\s+(?:file|design))?)\b/gi },
   { topic: "brand", kind: "fact", re: /\b(?:(?:our|my|the)\s+)?(?:logo|brand (?:guide(?:lines)?|colou?rs))\b/gi },
@@ -65,8 +67,9 @@ const RULES: Rule[] = [
   { topic: "budget", kind: "fact", re: new RegExp(`(?:\\bbudget\\s+(?:is\\s+)?(?:of\\s+)?)?(?<![\\w])(?:(?:around|about|approx\\.?|roughly|under|up to|max(?:imum)?|between|from)\\s+)?(?:\\d[\\d,.]*\\s?(?:to|-|–|and)\\s?)?${MONEY}(?:\\s?(?:to|-|–|and)\\s?${MONEY})?(?:\\s+(?:max(?:imum)?|approx|or so))?`, "gi"), needs: /\b(?:budget|pay|spend|cost|charge|price|quote|under|within|max|fee|afford|set aside|allocated)\b|(?:\/|\bper |\ban )\s?(?:hour|hr)\b/i },
   { topic: "budget", kind: "fact", re: /\b(?:under|within|up to|max(?:imum)?|budget(?: is)?(?: of)?)\s+\d{1,3}(?:,\d{2,3})+\b(?!\s*(?:products?|items|people|users|pages))/gi },
   { topic: "budget", kind: "fact", re: /\b(?:pay|paid|paying|spend|spent|quoted|charged|cost)\s+(?:(?:us|me|you|them|up to|around|about)\s+)?\d{1,3}(?:,\d{2,3})+\b(?!\s*(?:products?|items|people|users|pages))/gi },
+  { topic: "budget", kind: "fact", re: new RegExp(`${BARE_BUDGET.source}(?:\\s+max(?:imum)?\\b)?`, "gi") },
   { topic: "budget", kind: "vague", re: /\b(?:(?:i|we)\s+)?(?:haven['’]?t|have not)\s+(?:yet\s+)?(?:decided|fixed|set|finali[sz]ed)\s+(?:on\s+)?(?:(?:a|the|our|my)\s+)?budget\b/gi },
-  { topic: "budget", kind: "vague", re: /\b(?:(?:my |our |the )?budget\s+(?:is\s+)?(?:a bit |very |quite )?(?:flexible|kam|not an issue|low|tight|small|open|not fixed|limited|no issue)|(?:flexible|low|small|tight|limited)\s+budget|reasonable (?:price|rate|cost)|cheap(?:est)?|affordable|best price|good price|kam budget)\b/gi },
+  { topic: "budget", kind: "vague", re: /\b(?:(?:my |our |the )?budget\s+(?:is\s+)?(?:a bit |very |quite )?(?:flexible|kam|not an issue|low|tight|small|open|not fixed|limited|no issue)|(?:flexible|low|small|tight|limited)\s+budget|reasonable (?:price|rate|cost)|(?<!too )cheap(?:est)?|affordable|best price|good price|kam budget)\b/gi },
 
   // Purpose
   { topic: "business", kind: "fact", re: /\bfor\s+(?:my|our|an?|the)\s+(?!(?:new\s+)?(?:web ?)?(?:site|website|page|app|price|time)\b)(?:(?!(?:with|that|which|where|so|and|to|who|by|please)\b)[\w’'&-]+)(?:\s+(?!(?:with|that|which|where|so|and|to|who|by|please|asap|urgent(?:ly)?|how|budget)\b)[\w’'&-]+){0,5}/gi, needs: /\b(?:site|website|page|store|shop|app|portal)\b/i },

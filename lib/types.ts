@@ -60,12 +60,15 @@ export interface Decision extends Hours {
   answer?: Answer;
 }
 
+/** repair: a small fix or change. platform: a large product with several kinds of users. */
+export type Job = "website" | "repair" | "platform" | "app" | "other";
+
 export interface Review {
   message: string;
   items: Item[];
   answers: Record<string, Answer>;
   hours: Record<string, Hours>;
   additions: { id: string; text: string }[];
-  /** The message asks for an app, a logo or something else the hours are not made for. */
-  notSite?: boolean;
+  /** What is asked for. Hours are shown only for a website. */
+  job?: Job;
 }

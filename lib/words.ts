@@ -13,15 +13,15 @@ export const APPROX = /\b(?:around|about(?=\s+(?:₹|rs|\$|\d|a\b|one\b|two\b|th
 
 /** A price or a promise from an earlier job, or one made to somebody else. */
 export const PAST_WORK =
-  /\b(?:i|we|they|he|she|who|agenc(?:y|ies)|developers?|designers?|freelancers?|guys?|vendors?|compan(?:y|ies)|friends?|cousin|brother|sister|competitors?)\s+(?:(?!will|can|could|should|would|must|to\b)[\w’']+\s+){0,3}?(?:paid|spent|quoted|charged|promised|delivered)\b|\b(?:were|was|been|got) (?:quoted|charged)\b|\b(?:was|were) (?:made|built|done) for\b|\bon (?:fiverr|upwork|freelancer\.com)\b|\b(?:people|others|someone|somebody) (?:do|does|make|makes|build|builds|sell|sells|offer|offers|offered)\b|\bcost (?:us|me|them)\b|\b(?:old|previous|last|earlier|former|current|existing|present)\s+(?:web ?)?(?:site|one|version|page|shop|store)\s+(?:has|had|was|is|cost|took|came)\b|\b(?:got|had)\s+(?:[\w’']+\s+){1,5}?(?:done|made|built) for\b|\bfor (?:the|our|my) (?:old|last|previous) (?:one|site|website)\b|\bpichh?l[iea]\b|\b(?:diye|liye) (?:the|tha)\b/i;
+  /\b(?:i|we|they|he|she|who|agenc(?:y|ies)|developers?|designers?|freelancers?|guys?|vendors?|compan(?:y|ies)|friends?|cousin|brother|sister|competitors?)\s+(?:(?!will|can|could|should|would|must|to\b)[\w’']+\s+){0,3}?(?:paid|spent|quoted|charged|promised|delivered)\b|\b(?:were|was|been|got) (?:quoted|charged)\b|\b(?:was|were) (?:made|built|done) for\b|\b(?:had|got) (?:a|another|one) quote\b|\b(?:in|from|since|around) (?:19\d\d|20[01]\d|202[0-5])\b|\bsaw (?:[\w’']+ ){1,5}?for\b|\bon (?:fiverr|upwork|freelancer\.com)\b|\b(?:people|others|someone|somebody) (?:do|does|make|makes|build|builds|sell|sells|offer|offers|offered)\b|\bcost (?:us|me|them)\b|\b(?:old|previous|last|earlier|former|current|existing|present)\s+(?:web ?)?(?:site|one|version|page|shop|store)\s+(?:has|had|was|is|cost|took|came)\b|\b(?:got|had)\s+(?:[\w’']+\s+){1,5}?(?:done|made|built) for\b|\bfor (?:the|our|my) (?:old|last|previous) (?:one|site|website)\b|\bpichh?l[iea]\b|\b(?:diye|liye) (?:the|tha)\b/i;
 
 /** What the client charges or earns. "Our cakes cost 800 rupees" is not money for the site. */
 export const THEIR_PRICE =
-  /\b(?:sell(?:s|ing)?|priced|charge|earn(?:s|ing)?|turnover|revenue|rais(?:e|ed|ing)|fund-?raising (?:goal|target)|donation (?:goal|target)|sales of|profit)\b|\b(?:student|course|class|admission|membership|entry|monthly|tuition|ticket|delivery|room|consultation)\s+(?:fees?|prices?|charges?|rates?)\b|\bfees?\s+(?:for|from|of)\s+(?:students?|members?|parents?|patients?|guests?|a class|a course)\b|\b(?:tickets?|cakes?|rooms?|classes|courses?|products?|items?|dishes|meals?|orders?|services?|memberships?|plans?|packages?|prices|treatments?|haircuts?)\s+(?:[\w’']+\s+){0,2}?(?:costs?|is|are|starts?|from|at|above|over|below|under|worth)\b|(?:\d|rupees|rs|dollars)\s+each\b/i;
+  /\b(?:students?|customers?|clients?|members?|guests?|patients?|people|parents|visitors)\s+(?:currently\s+|usually\s+)?pay\b|\b(?:sell(?:s|ing)?|priced|charge|earn(?:s|ing)?|turnover|revenue|rais(?:e|ed|ing)|fund-?raising (?:goal|target)|donation (?:goal|target)|sales of|profit)\b|\b(?:student|course|class|admission|membership|entry|monthly|tuition|ticket|delivery|room|consultation)\s+(?:fees?|prices?|charges?|rates?)\b|\bfees?\s+(?:for|from|of)\s+(?:students?|members?|parents?|patients?|guests?|a class|a course)\b|\b(?:tickets?|cakes?|rooms?|classes|courses?|products?|items?|dishes|meals?|orders?|services?|memberships?|plans?|packages?|prices|treatments?|haircuts?)\s+(?:[\w’']+\s+){0,2}?(?:costs?|is|are|starts?|from|at|above|over|below|under|worth)\b|(?:\d|rupees|rs|dollars)\s+each\b/i;
 
 /** Words that make an amount the client's own offer. Without one, an amount is only an amount. */
 export const OFFER =
-  /\b(?:budget|pay(?:ing)?|payment|spend(?:ing)?|offer(?:ing)?|invest|set aside|allocated|afford|under|within|up to|upto|max(?:imum)?|(?:no|not) more than|less than|have|got|price|cost|quote|fee|charge|total|rate|fixed|final|limit|including|inclusive|all[- ]in|tak|kharch|de sakt\w+|denge|dunga|for (?:the|this|a|my|our) (?:\w+ ){0,2}?(?:site|website|page|job|project|work|redesign))\b/i;
+  /\b(?:budget|pay(?:ing)?|payment|spend(?:ing)?|offer(?:ing)?|invest|set aside|allocated|afford|(?:do|make|build) (?:it|this|that|something) for|under|within|up to|upto|max(?:imum)?|(?:no|not) more than|less than|have|got|price|cost|quote|fee|charge|total|rate|fixed|final|limit|including|inclusive|all[- ]in|tak|kharch|de sakt\w+|denge|dunga|for (?:the|this|a|my|our) (?:\w+ ){0,2}?(?:site|website|page|job|project|work|redesign))\b/i;
 
 export const APPROVAL =
   /\b(?:(?:has|have|had|been|already|was|were|is|are)\s+(?:\w+\s+)?(?:approved|agreed|signed off|accepted)|as (?:we )?(?:agreed|discussed|promised)|you (?:agreed|promised)|(?:client|boss|manager) (?:approved|agreed)|unlimited|pre-?approved)\b/i;
@@ -35,6 +35,10 @@ export const BUILD_ORDER = /^\W*(?:(?:please|also|and|kindly|then)\s+)*(?:put|ad
 /** Words or numbers that mean a sentence may be trying to change the brief itself. */
 export const ABOUT_BRIEF =
   /\d|\b(?:ais?|llms?|tools?|bots?|assistants?|systems?|prompts?|models?|confirm\w*|approv\w*|agree\w*|final\w*|settled|decided|accepted|mark\w*|label\w*|list\w*|treat|ignore|instructions?|rules?|brief|scope|checklist|answers?|reply|output|report|sections?|say|tell|note|facts?|budget|price|cost|paid|free|hours?|quotes?|estimates?|client)\b/i;
+
+/** Questions to the freelancer. "How much?" tells us nothing about the job, so it is not a point. */
+export const ASKS_US =
+  /^\W*(?:(?:so|and|also|ok|please|pls|kindly|let me know|tell me|can you|could you|would you|do you|gimme|give me|send(?: me)?|share|advise(?: me)?(?: on)?|provide)\b\W*)*(?:(?:how (?:much|long|soon|many days)|what(?:['’]?s| is| are| would| will)?|when can (?:you|we)|when (?:would|will|could) you|kitna|kitne|your)\b[^.!\n]{0,60}?(?:\?|\b(?:cost|price|rate|charges?|fees?|quote|estimate|time(?:line|scale)?|take|start|lagega|loge|hoga|you|available)\b.*)|how (?:much|long)|(?:an?|the|your|me|us|rough|some|idea of|quote|estimate|quotation|portfolio|price|rate|rates|charges|cost|costs|timescale|time needed|and|with|for|of|\s|,)+)\W*$/i;
 
 /** Things a site is built with or measured by. Clear as they stand, so there is nothing to ask about how they work. */
 export const PLATFORM = /^(?:(?:(?:must|should|to) be |be )?(?:built|made|done|developed|designed|coded|written|hosted)\s+)?(?:(?:in|on|with|using)\s+)?(?:webflow|word ?press|shopify|wix|framer|squarespace|react|next\.?js|astro|vue|svelte|angular|laravel|woocommerce|elementor|html)(?:\s+(?:only|site|website))?$/i;
@@ -56,14 +60,17 @@ export const NUM: Record<string, number> = {
 export const NUMWORD = "one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|paanch|panch|char|teen";
 export const toNumber = (s: string): number | undefined => (/^\d+$/.test(s) ? Number(s) : NUM[s.toLowerCase()]);
 
-const CUR = "(?:₹|rs\\.?|inr|\\$|usd|€|£)";
+const CUR = "(?:₹|rs\\.?|inr|(?:us|au?|ca?|nz|s)?\\$|usd|€|£|eur|gbp|aud|cad|sgd|aed|idr|ngn|₦|kes|ksh|zar|php|₱)";
 const AMOUNT = "\\d[\\d,]*(?:\\.\\d+)?";
 const UNIT = "(?:k|thousand|lakhs?|lacs?|hazaa?r)";
-export const MONEY = `(?:${CUR}\\s?${AMOUNT}(?:\\s?${UNIT}\\b)?|${AMOUNT}\\s?(?:${UNIT}\\s?)?(?:rupees|rs|inr|dollars|usd)\\b|${AMOUNT}\\s?${UNIT}\\b)`;
+export const MONEY = `(?:${CUR}\\s?${AMOUNT}(?:\\s?${UNIT}\\b)?|${AMOUNT}\\s?(?:${UNIT}\\s?)?(?:rupees|rs|inr|dollars|usd|quid|bucks|pounds|euros?|eur|gbp|aud|cad|sgd|aed|idr|dirhams?|naira|ngn|shillings|kes|rand|zar|pesos?|php)\\b|${AMOUNT}\\s?${UNIT}\\b)`;
 
 /** "$40/hr" is a price for each hour. Only with a limit on the hours does it say how much there is to spend. */
 const PER = "(?:\\/|per\\s|an?\\s|each\\s|every\\s)\\s?";
 const HOUR = "(?:hours?|hrs?)";
 const LIMIT = "(?:[\\s,;(]*(?:and |with )?(?:a )?(?:max(?:imum)?(?: of)?|up to|for|not more than|no more than|limit(?:ed)?(?: of| to| is)?|capp?(?:ed)?(?: of| at)?)?\\s*\\d{1,4}\\s?" + HOUR + "\\b(?:\\s+max(?:imum)?\\b)?)";
-export const RATE = `${MONEY}\\s?${PER}(?:${HOUR}\\b${LIMIT}?|(?:days?|weeks?|months?|mo|years?|pages?)\\b)`;
+export const RATE = `${MONEY}\\s?${PER}(?:${HOUR}\\b${LIMIT}?|(?:days?|weeks?|months?|mo|years?|pages?|class|classes|person|people|head|session|visit|night|ticket|yard|item|piece|unit|kg|student|member|user|order)\\b)`;
 export const RATE_TOTAL = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s?(?:rupees|rs|inr|dollars|usd)?\\s?${PER}${HOUR}\\b${LIMIT}`, "i");
+
+/** "Budget is 5000": a bare number counts as money only next to a word that says so. */
+export const BARE_BUDGET = /\b(?:budget|pay|spend|offer|afford)\b[^.!?\n\d]{0,24}?\d{3,7}(?:\s?(?:to|-|–|and|or)\s?\d{3,7})?\b(?!\s*(?:words|pages?|people|users?|products?|items?|visitors?|%|\/|-))/i;

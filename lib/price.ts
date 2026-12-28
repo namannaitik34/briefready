@@ -31,7 +31,7 @@ export function readBudget(text: string): { most: number; currency?: Currency } 
     // In "1 to 2 lakhs" the unit belongs to both numbers.
     const times = unit ?? (found.length === 2 && n < 1000 ? lastUnit : undefined);
     return times ? n * TIMES[times] : n;
-  }).filter((n) => (signs.length ? n > 0 : n >= 1000 && !(n >= 1900 && n <= 2100)));
+  }).filter((n) => (signs.length ? n > 0 : n >= (/\bbudget|pay|spend\b/i.test(text) ? 100 : 1000) && !(n >= 1900 && n <= 2100 && !/\bbudget|pay|spend\b/i.test(text))));
   if (!amounts.length || amounts.length > 2) return;
   return { most: Math.max(...amounts), currency: signs[0] };
 }

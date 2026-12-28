@@ -142,11 +142,11 @@ describe("work that is not a website gets no hours", () => {
     "Need a logo and Instagram templates for my bakery.",
   ])("%s", (m) => {
     const { review, out } = read(m);
-    expect(review.notSite).toBe(true);
+    expect(review.job).not.toBe("website");
     expect(out.site).toBe(false);
     expect(out.decisions.map((d) => d.id)).not.toEqual(expect.arrayContaining(["pages"]));
     expect(out.decisions.map((d) => d.question).join()).not.toMatch(/\bsites?\b|theme/);
-    expect(decide({ ...review, notSite: false }).decisions.map((d) => d.id)).toContain("pages");
+    expect(decide({ ...review, job: "website" }).decisions.map((d) => d.id)).toContain("pages");
   });
   it.each(["Need a website for our fitness app, with download links.", "Build a web app for our clinic where staff log in.", "Website for my gym, and we want an app later.", "mujhe apni dukaan ke liye website chahiye"])("still a website: %s", (m) => {
     expect(read(m).out.site).toBe(true);

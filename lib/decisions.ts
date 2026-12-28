@@ -1,7 +1,7 @@
-import type { Decision, Hours, Item, Option, Review } from "./types";
+import type { Decision, Hours, Item, Job, Option, Review } from "./types";
 import { pageCount } from "./checks";
 import { HOURS_PER_PAGE, SETUP, TOPICS, type Topic } from "./topics";
-import { MONEY, toNumber } from "./words";
+import { BARE_BUDGET, MONEY, toNumber } from "./words";
 
 export const MAX_QUESTIONS = 5;
 export const SETUP_ID = "setup";
@@ -29,11 +29,14 @@ export interface Outcome {
   questions: Decision[];
   /** Open points that did not make the first five. */
   later: Decision[];
-  /** False for an app, a logo and so on. The hours are made for websites, so none should be shown. */
+  job: Job;
+  /** False for a repair, a platform, an app and so on. The hours are made for websites, so none should be shown. */
   site: boolean;
 }
 
 export function decide(r: Review): Outcome {
+  const job = r.job ?? "website";
+  const site = job === "website";
   const live = r.items.filter((i) => !i.ignored);
   const wanted = (id: string) => live.filter((i) => i.topic === id && !i.excluded);
   const ruledOut = (id: string) => live.some((i) => i.topic === id && i.excluded);
@@ -46,8 +49,8 @@ export function decide(r: Review): Outcome {
     const own = r.hours[id];
     decisions.push({
       id, title: t.title, openTitle: t.openTitle ?? t.title, items, answer,
-      question: ask(r.notSite && OTHER_WORDS[t.id] ? { ...t, question: OTHER_WORDS[t.id] } : t, items, cause),
-      options: r.notSite ? [] : items.some(disputed) && t.isFeature ? [...(t.options ?? []), NOT_NEEDED] : (t.options ?? []),
+      question: ask(!site && OTHER_WORDS[t.id] ? { ...t, question: OTHER_WORDS[t.id] } : t, items, cause),
+      options: !site ? [] : items.some(disputed) && t.isFeature ? [...(t.options ?? []), NOT_NEEDED] : (t.options ?? []),
       open: !!cause && !answer, cause, alwaysAsk: !!t.alwaysAsk,
       low: own?.low ?? base.low, high: own?.high ?? base.high,
     });
@@ -56,7 +59,16 @@ export function decide(r: Review): Outcome {
   for (const t of TOPICS) {
     const open = t.open ?? { low: 0, high: 0 };
     const items = wanted(t.id);
-    if (r.notSite && !items.length && SITE_ONLY.has(t.id)) continue;
+    if (t.only) {
+      if (t.only === job) add(t, t.id, [], "missing", open);
+      continue;
+    }
+    if (!site && !items.length && (SITE_ONLY.has(t.id) || (job === "repair" && t.id === "revisions"))) continue;
+    // A repair names the part that is broken. How that part should work is already decided.
+    if (job === "repair" && (t.isFeature || t.id === "pages") && sure(t.id)) {
+      add(t, t.id, items, undefined, open);
+      continue;
+    }
 
     if (t.id === "other" || t.id === "other_feature") {
       for (const i of items) {
@@ -81,6 +93,9 @@ export function decide(r: Review): Outcome {
     // Everything the message says about this topic is Confirmed.
     if (t.id === "ordering" && sure("payments")) add(t, t.id, items, undefined, { low: 18, high: 24 });
     else if (t.id === "ordering" && ruledOut("payments")) add(t, t.id, items, undefined, { low: 4, high: 4 });
+    // "A booking enquiry form, not a real booking system"
+    else if (t.id === "booking" && ruledOut("booking")) add(t, t.id, items, undefined, { low: 4, high: 4 });
+    else if (t.id === "login" && job === "platform") add(t, t.id, items, undefined, open);
     else if (t.id === "payments" && sure("ordering")) add(t, t.id, items, undefined, { low: 0, high: 0 });
     else if (t.hasDetail) add(t, t.id, items, "detail", open);
     else add(t, t.id, items, undefined, settledHours(t, items, open));
@@ -96,12 +111,13 @@ export function decide(r: Review): Outcome {
   const sum = (k: keyof Hours) => Math.round(rows.reduce((n, x) => n + x[k], 0) * 10) / 10;
 
   const gap = (d: Decision) => d.high - d.low;
+  const first = (d: Decision) => TOPICS.some((t) => t.only && t.id === d.id);
   const openOnes = decisions.filter((d) => d.open);
   const always = openOnes.filter((d) => d.alwaysAsk);
-  const ranked = openOnes.filter((d) => !d.alwaysAsk).sort((a, b) => Number(b.items.some(disputed)) - Number(a.items.some(disputed)) || gap(b) - gap(a));
+  const ranked = openOnes.filter((d) => !d.alwaysAsk).sort((a, b) => Number(b.items.some(disputed)) - Number(a.items.some(disputed)) || Number(first(b)) - Number(first(a)) || gap(b) - gap(a));
   const room = MAX_QUESTIONS - always.length;
 
-  return { decisions, rows, range: { low: sum("low"), high: sum("high") }, questions: [...ranked.slice(0, room), ...always], later: ranked.slice(room), site: !r.notSite };
+  return { decisions, rows, range: { low: sum("low"), high: sum("high") }, questions: [...ranked.slice(0, room), ...always], later: ranked.slice(room), job, site };
 }
 
 function rowTitle(d: Decision): string {
@@ -123,7 +139,7 @@ function settledHours(t: Topic, items: Item[], open: Hours): Hours {
 }
 
 const disputed = (i: Item) => !!i.against && i.label === "unclear";
-const HAS_AMOUNT = new RegExp(MONEY, "i");
+const HAS_AMOUNT = new RegExp(`${MONEY}|${BARE_BUDGET.source}`, "i");
 
 function ask(t: Topic, items: Item[], cause: Decision["cause"]): string {
   const q = t.question ?? `What should “${t.title}” mean in practice?`;
@@ -133,6 +149,8 @@ function ask(t: Topic, items: Item[], cause: Decision["cause"]): string {
   if (no) return `You ruled out “${no.quote}” but also asked for “${no.against}”. Which is right?`;
   const split = items.find(disputed);
   if (split) return `You wrote “${split.quote}” in one place and “${split.against}” in another. Which is right?`;
+  if (t.id === "budget" && /\b(?:no|not|don['’]?t|haven['’]?t|yet|discuss|undecided)\b/i.test(quote) && !HAS_AMOUNT.test(quote)) return `You wrote “${quote}”. Could you share even a rough range, so I can suggest something that fits?`;
+  if (t.id === "deadline" && /\b(?:no (?:rush|hurry|urgency|deadline)|not urgent|whenever|no particular)\b/i.test(quote)) return `You wrote “${quote}”. Is there still a date it should be ready by?`;
   if (t.id === "budget" && /\brate\b/.test(items.find((i) => i.quote === quote)?.reason ?? "")) return `You wrote “${quote}”. What total have you set aside for this?`;
   if (t.id === "budget" && HAS_AMOUNT.test(quote)) return `You wrote “${quote}”. Is that the most you can spend on this project?`;
   return cause === "unclear" ? `You wrote “${quote}”. ${q}` : `About “${quote}”: ${q[0].toLowerCase()}${q.slice(1)}`;

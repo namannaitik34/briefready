@@ -2,11 +2,11 @@ import type { Candidate, Item } from "./types";
 import { sentenceAround, sentences } from "./rules";
 import { clauseAt, locate } from "./text";
 import { isTopic, topic } from "./topics";
-import { ABOUT_BRIEF, APPROVAL, APPROX, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MEASURE, MONEY, NUMWORD, OFFER, PAST_WORK, PAY_TERMS, PLATFORM, RATE, RATE_TOTAL, SEO, STYLE, THEIR_PRICE, toNumber } from "./words";
+import { ABOUT_BRIEF, APPROVAL, APPROX, ASKS_US, BARE_BUDGET, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MEASURE, MONEY, NUMWORD, OFFER, PAST_WORK, PAY_TERMS, PLATFORM, RATE, RATE_TOTAL, SEO, STYLE, THEIR_PRICE, toNumber } from "./words";
 
 const has = (src: string) => new RegExp(src, "i");
 const HAS_DATE = has(`\\b${DATE}`);
-const HAS_MONEY = has(`${MONEY}|\\d{1,3}(?:,\\d{2,3})+`);
+const HAS_MONEY = has(`${MONEY}|\\d{1,3}(?:,\\d{2,3})+|${BARE_BUDGET.source}`);
 /** Somebody named, or anybody who "will supply" or "is writing" something. */
 const SUPPLIES = "(?:writ|suppl|send|provid|giv|shar|tak|click|mak|handl|approv|sign|decid|translat|upload|edit|updat)";
 const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)\\.?\\s+\\w+)\\b|^[\\w’' ]+?\\s(?:will|must|should|to|is|are)\\s(?:going to\\s|to\\s)?${SUPPLIES}|^[\\w’']+\\s${SUPPLIES}`, "i");
@@ -21,7 +21,7 @@ const ONLY_STYLE = has(`^(?:(?:a|an|very|really|super|thoda|bit|and|&|,|look|fee
 const STARTS_WITH_NO = /^(?:no|without|do not|don['’]?t|drop|remove|skip)\b/i;
 /** Says how many pages there are, or lists them. "Results page" and "12 speaker profiles" do not. */
 const COUNTS_PAGES = new RegExp(`\\bpages\\b|\\blanding page\\b|\\b(?:\\d{1,3}|single|${NUMWORD})[ -]?(?:web ?)?pager?\\b`, "i");
-const listsPages = (quote: string) => !/\d/.test(quote) && (pageCount(quote) ?? 0) >= 3;
+const listsPages = (quote: string) => !/\d/.test(quote) && ((pageCount(quote) ?? 0) >= 3 || (quote.match(/\bpage\b/gi) ?? []).length >= 2);
 const CAN_EXCLUDE = new Set(["photos", "brand", "hosting", "seo"]);
 const IS_SEO = has(`\\b${SEO}`);
 /** The AI has no topic for SEO, so it files it under one of these. */
@@ -41,6 +41,8 @@ export function pageCount(quote: string): number | undefined {
   const nums = [...quote.replace(/\b(?:the|new|old|this|that|each|last) one\b/gi, "").matchAll(new RegExp(`\\b(\\d{1,3}|single|${NUMWORD})\\b`, "gi"))].map((m) => toNumber(m[1]));
   if (nums.length === 1) return nums[0];
   if (nums.length === 0) {
+    const named = quote.match(/\b(?!(?:the|a|an|one|web|each|every|this|that|same|new|per)\b)[a-z]+ page\b/gi) ?? [];
+    if (named.length >= 2) return named.length;
     const names = quote.split(/\s*(?:,|&|\/|\band\b)\s*/i).filter(Boolean);
     if (names.length >= 3) return names.length;
   }
@@ -89,9 +91,19 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
   }
 }
 
+/** "Content will come from our team by 20 January": when the material arrives, not when the site is due. */
+const MATERIAL = /\b(?:copy|text|content|captions?|photos?|pictures?|images?|pics|descriptions?|logo|branding|brand guide\w*|menu|files|assets|material|write-?ups?|invit\w+|payment|deposit|invoice)\b/i;
+const THE_SITE = /\b(?:web ?site|site|page|store|shop|portal|live|launch\w*|go(?:es|ing)? up|deadline|due|need(?:ed)? (?:it|this|everything)|deliver\w*|finish\w*|complete\w*|project|open(?:s|ing)?)\b/i;
+const isMaterialDate = (quote: string, sentence: string) => {
+  const at = Math.max(0, sentence.indexOf(quote));
+  const span = clauseAt(sentence, at, at + quote.length);
+  const clause = sentence.slice(span.start, span.end);
+  return MATERIAL.test(clause) && !THE_SITE.test(clause);
+};
+
 /** The date of an event, or of the client's own homework, is not the date the site is due. */
 const isOtherDate = (quote: string, sentence: string) =>
-  HAS_DATE.test(quote) && (!DUE.test(sentence) || /\b(?:suppl|send|provid|giv|writ)\w*\b.*\b(?:copy|text|captions?|content|photos?|images?|descriptions?)\b/i.test(sentence));
+  HAS_DATE.test(quote) && (!DUE.test(sentence) || isMaterialDate(quote, sentence) || /\b(?:suppl|send|provid|giv|writ)\w*\b.*\b(?:copy|text|captions?|content|photos?|images?|descriptions?)\b/i.test(sentence));
 
 /** Nothing but a masked phone number or address, and words like "call me on". */
 const onlyContact = (quote: string) =>
@@ -99,7 +111,7 @@ const onlyContact = (quote: string) =>
   !/\p{L}/u.test(quote.replace(/\b(?:please|call|ring|contact|reach|text|message|e-?mail|mail|write|whats ?app|phone|mobile|number|no|id|details?|me|us|him|her|my|our|the|is|on|at|to|or|and|for|by|karo|kare|par)\b/gi, ""));
 
 /** Topics where plain code can test the words, so the model's own view of vagueness is not needed. */
-const CODE_DECIDES = new Set(["pages", "design", "deadline", "budget", "revisions"]);
+const CODE_DECIDES = new Set(["business", "pages", "design", "deadline", "budget", "revisions"]);
 
 function reasonAgainst(c: Candidate, message: string, start: number, end: number, exact: boolean): string | undefined {
   const quote = message.slice(start, end);
@@ -155,10 +167,16 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     const at0 = c.start ?? locate(message, c.quote)?.start;
     if (c.topic === "deadline" && at0 !== undefined && isOtherDate(c.quote, sentenceAround(message, at0))) c = { ...c, topic: "other" };
     if (MAY_BE_STANDARD.has(c.topic) && (PLATFORM.test(c.quote.trim()) || (MEASURE.test(c.quote) && ![HAS_STYLE, QUALITY, HOSTED].some((re) => re.test(c.quote.replace(MEASURE, "")))))) c = { ...c, topic: "other", kind: c.kind === "vague" ? "fact" : c.kind };
+    if (ASKS_US.test(c.quote.trim())) continue;
+    if (c.topic === "booking" && /\brsvp\b/i.test(c.quote)) c = { ...c, topic: "contact_form", kind: "fact" };
+    // "We sell mulch for $40 a yard" is what the client does, not a request for online orders.
+    if ((c.topic === "ordering" || c.topic === "booking") && HAS_MONEY.test(c.quote)) c = { ...c, topic: "other", kind: "fact" };
+    if (c.topic === "business" && /^\W*(?:i|we)?\s*(?:just )?(?:need|want|looking for|require)\s+(?:an?\s+)?(?:new\s+|simple\s+)*(?:web ?)?site\W*$/i.test(c.quote)) continue;
     if (c.topic === "budget" && PAY_TERMS.test(c.quote) && !HAS_MONEY.test(c.quote)) c = { ...c, topic: "other", kind: c.kind === "vague" ? "fact" : c.kind };
     let at = c.start !== undefined ? { start: c.start, end: c.start + c.quote.length, exact: true } : locate(message, c.quote);
     // "$40" in "$40/hr, max 30 hours" means nothing without the rest.
     const rate = at && c.topic === "budget" && rates.find((r) => r.start < at!.end && r.end > at!.start);
+    while (at && at.end > at.start + 1 && /[\s,;:.]/.test(message[at.end - 1])) at = { ...at, end: at.end - 1 };
     if (at && rate) at = { ...at, start: Math.min(at.start, rate.start), end: Math.max(at.end, rate.end) };
     if (!at) {
       dropped++;
@@ -178,7 +196,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
 
     const clause = message.slice(span.start, span.end);
     const past = PAST_WORK.test(clause) || (c.topic === "budget" && THEIR_PRICE.test(clause) && !/\b(?:budget|pay you|spend|for (?:the|this|a) (?:web ?)?(?:site|website|job|project|work))\b/i.test(clause));
-    if (past && HAS_PAST.has(c.topic) && /\d/.test(quote)) {
+    if ((past && HAS_PAST.has(c.topic) && /\d/.test(quote)) || (c.topic === "design" && HAS_MONEY.test(quote) && past)) {
       items.push({ id: `${c.topic}-${at.start}`, topic: c.topic, label: "unclear", quote, start: at.start, end: at.end, reason: PAST, ignored: true, fromRules: c.source === "rules" });
       continue;
     }

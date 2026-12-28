@@ -1,10 +1,18 @@
 import { Collapsible } from "@base-ui/react/collapsible";
 import { useState } from "react";
 import type { Outcome } from "@/lib/decisions";
-import type { Hours, Review } from "@/lib/types";
+import type { Hours, Job, Review } from "@/lib/types";
 import { HoursInput } from "./HoursInput";
 import { Price } from "./Price";
 import { Tape } from "./Tape";
+
+const NO_HOURS: Record<Job, string> = {
+  website: "",
+  repair: "This reads like a small fix or change. The starter hours are for building a whole website, so look at the problem first and then quote.",
+  platform: "This reads like a large platform with several kinds of users. The starter hours are for ordinary websites and would be far too low.",
+  app: "This reads like a phone app. The starter hours are made for websites, so a number here would be a guess.",
+  other: "This does not read like a website project. The starter hours are made for websites, so a number here would be a guess.",
+};
 
 export function RangePanel({ outcome, first, change }: { outcome: Outcome; first: Hours; change: (f: (r: Review) => Review) => void }) {
   const [editing, setEditing] = useState(false);
@@ -15,8 +23,8 @@ export function RangePanel({ outcome, first, change }: { outcome: Outcome; first
     <section className="range" aria-labelledby="range-title">
       <h2 id="range-title">Quote Range</h2>
       <p className="no-hours">No hours for this one</p>
-      <p className="range-note">This does not read like a website project. The starter hours are made for websites, so a number here would be a guess.</p>
-      <button className="ghost" onClick={() => change((r) => ({ ...r, notSite: false }))}>It is a website, show hours</button>
+      <p className="range-note">{NO_HOURS[outcome.job]}</p>
+      <button className="ghost" onClick={() => change((r) => ({ ...r, job: "website" }))}>Show website hours anyway</button>
     </section>
   );
 

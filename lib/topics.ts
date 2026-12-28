@@ -1,4 +1,4 @@
-import type { Hours, Option } from "./types";
+import type { Hours, Job, Option } from "./types";
 
 export interface Topic {
   id: string;
@@ -9,6 +9,8 @@ export interface Topic {
   /** Deadline and budget add no hours but always need an answer. */
   alwaysAsk?: boolean;
   isFeature?: boolean;
+  /** Asked only when the message is this kind of job. */
+  only?: Job;
   /** Wanted, but the message rarely says how. The question stays open after Confirmed. */
   hasDetail?: boolean;
   question?: string;
@@ -29,6 +31,22 @@ export const SETUP: Hours = h(5);
 
 /** The decision list for website projects. All hours are starter values. */
 export const TOPICS: Topic[] = [
+  {
+    id: "problem", title: "What to change", openTitle: "What exactly to change", only: "repair", hint: "not used",
+    question: "What should be different when I finish, and where on the site can I see it now?",
+  },
+  {
+    id: "access", title: "Access", openTitle: "Access to the site", only: "repair", hint: "not used",
+    question: "Can you give me access to the site and its hosting, and is there a recent backup?",
+  },
+  {
+    id: "roles", title: "Who uses it", openTitle: "What each kind of user does", only: "platform", hint: "not used",
+    question: "Who are the different kinds of users, and what does each one need to do?",
+  },
+  {
+    id: "first_version", title: "First version", openTitle: "What the first version needs", only: "platform", hint: "not used",
+    question: "What must the first version have, and what can wait until later?",
+  },
   {
     id: "business", title: "Who it is for", hint: "the client's business or purpose", settled: h(0), open: h(0),
     question: "What does the business do, and who is the site for?",
@@ -166,6 +184,6 @@ export const TOPICS: Topic[] = [
 const BY_ID = new Map(TOPICS.map((t) => [t.id, t]));
 export const topic = (id: string): Topic => BY_ID.get(id) ?? BY_ID.get("other")!;
 export const isTopic = (id: string) => BY_ID.has(id);
-/** Plain code finds these two, so the prompt the model was tested with stays the same. */
-const NOT_FOR_AI = new Set(["features", "seo"]);
+/** Plain code finds these, so the prompt the model was tested with stays the same. */
+const NOT_FOR_AI = new Set(["features", "seo", "problem", "access", "roles", "first_version"]);
 export const AI_TOPICS = TOPICS.filter((t) => !NOT_FOR_AI.has(t.id));

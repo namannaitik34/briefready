@@ -222,7 +222,7 @@ test("a job that is not a website gets no hours, unless the freelancer says it i
   await expect(page.getByTestId("missing")).not.toContainText("Number of pages");
   await expect(page.getByText("hours of doubt")).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
-  await page.getByRole("button", { name: "It is a website, show hours" }).click();
+  await page.getByRole("button", { name: "Show website hours anyway" }).click();
   await expect(range(page)).toBeVisible();
   await expect(page.getByTestId("missing")).toContainText("Number of pages");
   await page.getByRole("button", { name: "Undo" }).click();

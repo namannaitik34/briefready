@@ -147,7 +147,7 @@ export function Workspace() {
                 </p>
               )}
               {!outcome.site && (
-                <p className="notice"><WarningIcon aria-hidden size={20} /><span>This version is made for website projects, and this message seems to ask for something else. The labels still hold, but no hours are shown and only general points are listed as missing.</span></p>
+                <p className="notice"><WarningIcon aria-hidden size={20} /><span>This version is made for building websites, and this message seems to ask for something else. The labels still hold, but no hours are shown, and the questions are about the job itself.</span></p>
               )}
               <Points review={work.review} outcome={outcome} active={active} onPick={(id) => pick(id, "mark")} change={change} />
               <Questions review={work.review} outcome={outcome} change={change} />
