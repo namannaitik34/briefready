@@ -11,6 +11,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "eval": "tsx eval/run.mts",
+    "eval:messages": "tsx eval/messages.mts",
     "safety": "tsx eval/bulk.mts --count=4000"
   },
   "dependencies": {
