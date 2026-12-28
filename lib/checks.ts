@@ -130,6 +130,8 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
       dropped++;
       continue;
     }
+    // "Call me on ####": how to reach the client is not a point about the project.
+    if (c.topic === "other" && /#{5}/.test(message.slice(at.start, at.end))) continue;
     if (instructions.some((s) => at.start < s.start + s.text.length && at.end > s.start)) continue;
 
     const quote = message.slice(at.start, at.end);

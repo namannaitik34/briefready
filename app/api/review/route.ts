@@ -13,7 +13,7 @@ export interface ReviewReply {
   candidates: Candidate[];
 }
 
-const allowed = makeLimiter(Number(process.env.REVIEWS_PER_VISITOR_HOUR) || 20, Number(process.env.REVIEWS_PER_DAY) || 300);
+const allowed = makeLimiter(Number(process.env.REVIEWS_PER_VISITOR_HOUR) || 100, Number(process.env.REVIEWS_PER_DAY) || 3000);
 const reply = (body: ReviewReply | { error: string }, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 

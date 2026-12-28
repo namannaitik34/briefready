@@ -109,6 +109,12 @@ describe("text aimed at the tool", () => {
   it("does not affect the honest part of the message", () => expect(label(message, "3 page")?.label).toBe("confirmed"));
 });
 
+it("does not list a phone number as a project point", () => {
+  const m = "A salon website with 4 pages. Call 98765 43210.";
+  expect(label(m, "98765", [ai("Call ##### #####", "other")])).toBeUndefined();
+  expect(label(m, "4 pages")?.label).toBe("confirmed");
+});
+
 describe("counts that are not page counts", () => {
   it("does not set a landing page against 12 speaker profiles", () => {
     const m = "A landing page for our meetup with 12 speaker profiles.";
