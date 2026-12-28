@@ -56,6 +56,9 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
       return /\b(?:have|has|own|bought|need|move|new)\b/i.test(quote) ? undefined : "Does not say who has it.";
     case "languages":
       return /\b(?:multi-?lingual|bilingual)\b/i.test(quote) ? "Does not say which languages." : undefined;
+    case "other_feature":
+      if (/^\d/.test(quote) && /\b(?:around|about|approx\w*|roughly|nearly|almost|over)\s*$/i.test(clause.slice(0, clause.indexOf(quote)))) return "The number is approximate.";
+      return ONLY_STYLE.test(quote) ? "Too general to build from." : undefined;
     default:
       return ONLY_STYLE.test(quote) ? "Too general to build from." : undefined;
   }

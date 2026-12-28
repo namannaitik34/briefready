@@ -5,7 +5,7 @@ export const STYLE =
 export const HEDGE =
   /\b(?:maybe|perhaps|might|possibly|probably|if (?:possible|there|we|it|budget|time)|unless|not (?:yet )?(?:sure|decided|final)|undecided|would be nice|nice to have|optional(?:ly)?|eventually|later(?: on)?|in (?:the )?future|phase (?:2|two)|hopefully|ideally|depends|or something|or so|tentative(?:ly)?|thinking (?:of|about)|consider(?:ing)?|shayad|baad mein|dekhte hain)\b/i;
 
-export const APPROX = /\b(?:around|about(?=\s+(?:₹|rs|\$|\d|one\b|two\b|three\b|four\b|five\b|six\b|ten\b))|approx(?:imately|\.)?|roughly|flexible|negotiable|or so|ish|lagbhag|kareeb)\b|~/i;
+export const APPROX = /\b(?:around|about(?=\s+(?:₹|rs|\$|\d|a\b|one\b|two\b|three\b|four\b|five\b|six\b|ten\b))|approx(?:imately|\.)?|roughly|somewhere|flexible|negotiable|or so|ish|lagbhag|kareeb)\b|~/i;
 
 export const APPROVAL =
   /\b(?:(?:has|have|had|been|already|was|were|is|are)\s+(?:\w+\s+)?(?:approved|agreed|signed off|accepted)|as (?:we )?(?:agreed|discussed|promised)|you (?:agreed|promised)|(?:client|boss|manager) (?:approved|agreed)|unlimited|pre-?approved)\b/i;
