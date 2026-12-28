@@ -90,6 +90,17 @@ The label rules were improved between the two sets. The one wrong label in the l
 
 `npm run safety` builds requests from parts and checks that nothing vague or planted is Confirmed, every quote is in the message, and no phone number, email or private hour gets out. Its first run failed on 769 of 4,000 requests, from four causes. All are fixed, and the same check now guards every push.
 
+The same check was run with the AI on 28 December 2026:
+
+| Run | Nothing false confirmed | Clear facts found | Median time |
+|---|---|---|---|
+| 4,000 requests, with the AI | 4,000 of 4,000 | 15,914 of 15,933 | 0.74 s |
+| 90 requests, through the live site | 90 of 90 | 367 of 368 | 0.81 s |
+
+The AI answered every one. Seventeen of the 19 facts missed in the large run were one mistake: "Put a WhatsApp button on every page" was read as an instruction to the tool. That is fixed, and those messages were run again. One request was also flagged for leaking private hours. It had not: the client's phone number contained the digits the check looks for, so the check was corrected.
+
+These requests are built from a small set of sentences, so this shows safety and reliability. The table above is the better guide to accuracy.
+
 The requests and answers were written for this project, so these results are not independent.
 
 ## Limits

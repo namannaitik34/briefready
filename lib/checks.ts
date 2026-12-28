@@ -2,7 +2,7 @@ import type { Candidate, Item } from "./types";
 import { sentenceAround, sentences } from "./rules";
 import { clauseAt, locate } from "./text";
 import { isTopic, topic } from "./topics";
-import { APPROVAL, APPROX, DATE, DUE, HEDGE, INSTRUCTION, MONEY, NUMWORD, STYLE, toNumber } from "./words";
+import { ABOUT_BRIEF, APPROVAL, APPROX, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MONEY, NUMWORD, STYLE, toNumber } from "./words";
 
 const has = (src: string) => new RegExp(src, "i");
 const HAS_DATE = has(`\\b${DATE}`);
@@ -107,6 +107,10 @@ function reasonAgainst(c: Candidate, message: string, start: number, end: number
   if (c.kind === "conditional") return "Depends on something that is not settled.";
 }
 
+/** The AI sometimes files a plain request for a feature as an instruction. Anything that touches the brief itself stays set aside. */
+const isBuildOrder = (c: Candidate, sentence: string) =>
+  isTopic(c.topic) && !!topic(c.topic).isFeature && BUILD_ORDER.test(sentence) && !ABOUT_BRIEF.test(sentence);
+
 /**
  * Turns proposed phrases into labelled items. The caller may be an AI model or
  * the pattern rules: neither can set a label. Only this code does.
@@ -116,7 +120,8 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
   let dropped = 0;
 
   // A sentence aimed at the tool is set aside whole, whether the rules or the AI spotted it.
-  const spotted = candidates.filter((c) => c.kind === "instruction").map((c) => c.start ?? locate(message, c.quote)?.start);
+  const spotted = candidates.filter((c) => c.kind === "instruction").map((c) => ({ c, at: c.start ?? locate(message, c.quote)?.start }))
+    .filter(({ c, at }) => at === undefined || !isBuildOrder(c, sentenceAround(message, at))).map(({ at }) => at);
   const instructions = sentences(message).filter((s) => INSTRUCTION.test(s.text) || spotted.some((at) => at !== undefined && at >= s.start && at < s.start + s.text.length));
   for (const s of instructions) {
     items.push({

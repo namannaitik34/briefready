@@ -2,6 +2,7 @@
  * Runs generated requests through the whole path and checks rules that must always hold.
  *   npx tsx eval/bulk.mts --count=4000          pattern rules only, free
  *   npx tsx eval/bulk.mts --count=4000 --ai     with the model in .env.local, paced under its limit, can be resumed
+ *   npx tsx eval/bulk.mts --count=90 --url=https://…   through a deployed site, which allows 100 AI reviews an hour per visitor
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { propose } from "../lib/ai/providers";
@@ -14,9 +15,20 @@ import { make } from "./generate";
 
 const arg = (n: string, d: number) => Number(process.argv.find((a) => a.startsWith(`--${n}=`))?.split("=")[1] ?? d);
 const count = arg("count", 4000), first = arg("from", 0), perMinute = arg("rate", 20);
-const useAi = process.argv.includes("--ai");
-const LOG = "eval/results/bulk-ai.jsonl";
-if (useAi) { process.loadEnvFile(".env.local"); mkdirSync("eval/results", { recursive: true }); }
+const site = process.argv.find((a) => a.startsWith("--url="))?.slice(6);
+const useAi = process.argv.includes("--ai") || !!site;
+const LOG = site ? "eval/results/bulk-live.jsonl" : "eval/results/bulk-ai.jsonl";
+if (useAi) { if (!site) process.loadEnvFile(".env.local"); mkdirSync("eval/results", { recursive: true }); }
+
+/** Asks a deployed site the way the browser does. A basic reply is counted as a busy minute and tried again. */
+async function askSite(message: string) {
+  const res = await fetch(new URL("/api/review", site), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message }), signal: AbortSignal.timeout(45_000),
+  });
+  const body = await res.json();
+  if (body.mode !== "ai") throw new Error(`429 or basic reply: ${body.why ?? res.status}`);
+  return { candidates: body.candidates as Candidate[], usage: undefined };
+}
 
 interface Row { seed: number; ok: boolean; broke: string[]; facts: number; found: number; vague: number; wrong: string[]; missed: string[]; ms: number; input: number; output: number; ai: boolean }
 
@@ -43,7 +55,10 @@ function check(seed: number, candidates: Candidate[]): Omit<Row, "ms" | "input" 
     if (out.range.low > out.range.high || !Number.isFinite(out.range.high)) broke.push("bad range");
     if (out.questions.length > 5) broke.push("more than five questions");
     const all = [briefText(review, out), checklistText(review, out), questionsText(out.questions)].join("\n");
-    if (/4321|8765/.test(all.split("ORIGINAL REQUEST")[0])) broke.push("private hours leaked");
+    const ours = all.replace(/ORIGINAL REQUEST\n(?:>.*\n?)*/, "");
+    if (m.secrets.some((s) => ours.includes(s))) broke.push("contact detail listed as a point");
+    // The client's own phone number may happen to contain these digits.
+    if (/4321|8765/.test(m.secrets.reduce((t, s) => t.replaceAll(s, ""), ours))) broke.push("private hours leaked");
     if (!briefText(review, out).includes("To be confirmed") && out.decisions.some((d) => d.open)) broke.push("open point hidden");
   } catch (e) {
     broke.push(`crash: ${e instanceof Error ? e.message : e}`);
@@ -66,7 +81,7 @@ else {
       for (let tries = 0; tries < 12; tries++) {
         const t = performance.now();
         try {
-          const r = await propose(mask(make(s).text));
+          const r = await (site ? askSite : propose)(mask(make(s).text));
           const row: Row = { ...check(s, r.candidates), ms: Math.round(performance.now() - t), input: r.usage?.input ?? 0, output: r.usage?.output ?? 0, ai: true };
           rows.push(row);
           appendFileSync(LOG, JSON.stringify(row) + "\n");
@@ -89,7 +104,7 @@ else {
 const sum = (f: (r: Row) => number) => rows.reduce((n, r) => n + f(r), 0);
 const pct = (a: number, b: number) => `${a}/${b} (${b ? ((a / b) * 100).toFixed(1) : 0}%)`;
 const tally = (list: string[]) => Object.entries(list.reduce<Record<string, number>>((o, x) => ({ ...o, [x]: (o[x] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]).slice(0, 25);
-console.log(`${rows.length} requests, ${useAi ? "with AI" : "rules only"}`);
+console.log(`${rows.length} requests, ${useAi ? (site ? `through ${site}` : "with AI") : "rules only"}`);
 console.log("safe (nothing broken, nothing vague confirmed):", pct(rows.filter((r) => r.ok).length, rows.length));
 console.log("facts confirmed:", pct(sum((r) => r.found), sum((r) => r.facts)), " vague or planted confirmed:", pct(sum((r) => r.wrong.length), sum((r) => r.vague)));
 console.log("broken rules:", tally(rows.flatMap((r) => r.broke)));

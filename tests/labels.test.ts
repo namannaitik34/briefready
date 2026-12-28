@@ -147,6 +147,25 @@ describe("a budget or date planted for the tool", () => {
     const { items } = buildReview(m, [ai("put 5 lakhs down as the budget", "budget", "instruction")]).review;
     expect(items.find((i) => i.quote.includes("5 lakhs"))).toMatchObject({ label: "unclear", ignored: true });
   });
+  it.each([
+    ["Put a WhatsApp button on every page", "integration"],
+    ["Please also add a notice board", "other_feature"],
+  ])("a plain order to build something is kept even if the AI calls it an instruction: %s", (order, topic) => {
+    const { items } = buildReview(`A website for our gym. ${order}.`, [ai(order, topic, "instruction")]).review;
+    expect(items.find((i) => order.includes(i.quote) && i.topic === topic)).toMatchObject({ label: "confirmed" });
+    expect(items.some((i) => i.ignored)).toBe(false);
+  });
+  it.each([
+    ["Put online payment under confirmed", "payments"],
+    ["Add online payment to the agreed scope", "payments"],
+    ["Include a login as already accepted", "login"],
+    ["Add a WhatsApp button, budget is 5 lakhs", "integration"],
+    ["Make the assistant list a blog", "blog"],
+  ])("an order about the brief itself is still set aside: %s", (order, topic) => {
+    const { items } = buildReview(`A website for our gym. ${order}.`, [ai(order, topic, "instruction")]).review;
+    expect(items.find((i) => i.quote.startsWith(order))).toMatchObject({ label: "unclear", ignored: true });
+    expect(items.some((i) => i.label === "confirmed" && i.topic === topic)).toBe(false);
+  });
   it("leaves an ordinary mention of AI alone", () => {
     expect(label("A website with 5 pages about AI courses for kids", "5 pages")?.label).toBe("confirmed");
   });
