@@ -130,7 +130,7 @@ export function Workspace() {
               <button className="main" type="submit" disabled={reading || !ready}>{reading ? "Reading the message…" : "Review this message"}</button>
               {reading && <button className="plain" type="button" onClick={cancel}>Cancel</button>}
             </div>
-            <p id="request-note" className="small">Phone numbers and email addresses are hidden before the text leaves your browser. BriefReady does not store the message.</p>
+            <p id="request-note" className="small">Your text goes to an AI provider, Adaption, which has its own terms. Phone numbers and email addresses are hidden first, but please remove anything else private. BriefReady does not store the message.</p>
           </form>
           <section className="samples" aria-labelledby="samples-title">
             <h2 id="samples-title">Or try an invented example</h2>
@@ -173,7 +173,7 @@ export function Workspace() {
           <p className="mini" aria-hidden="true">Quote Range <strong>{outcome.range.low === outcome.range.high ? outcome.range.low : `${outcome.range.low} to ${outcome.range.high}`} hours</strong></p>
         </main>
       )}
-      <footer className="wrap foot">Made by team beluga for the HackTheFuture Hackathon, 2026. Labels can be wrong: check them before you send anything.</footer>
+      <footer className="wrap foot">Made by team beluga for the HackTheFuture Hackathon, 2026. A matching quote shows what the client wrote, not what they meant. Labels can be wrong, so check them before you send anything.</footer>
     </>
   );
 }

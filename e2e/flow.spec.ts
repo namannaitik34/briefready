@@ -36,6 +36,12 @@ test("paste a message, answer three questions, edit and copy the brief", async (
   if (!isMobile) expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("My own note");
 });
 
+test("says where the text goes before the first review", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("goes to an AI provider")).toBeVisible();
+  await expect(page.getByText("not what they meant")).toBeVisible();
+});
+
 test("edits are never overwritten without asking", async ({ page }) => {
   await review(page, BAKERY);
   const brief = page.getByLabel("Brief text");
