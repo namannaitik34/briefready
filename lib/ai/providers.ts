@@ -2,7 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Candidate } from "../types";
 import { readCandidates, SCHEMA, SYSTEM, userMessage } from "./prompt";
 
-export const TIMEOUT_MS = 20_000;
+/** The slowest of 4,000 test reviews took 10.1 seconds. Past this, the rules take over. */
+export const TIMEOUT_MS = 12_000;
 
 export interface Usage {
   input: number;

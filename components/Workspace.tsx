@@ -23,7 +23,7 @@ interface Work {
 }
 
 const SAVED = "briefready-draft-1";
-const WAIT_MS = 45_000;
+const WAIT_MS = 14_000;
 
 async function readWithAi(message: string, signal: AbortSignal): Promise<ReviewReply> {
   try {
