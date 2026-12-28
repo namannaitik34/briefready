@@ -7,7 +7,7 @@ export type Currency = (typeof CURRENCIES)[number];
 export interface Rate { amount: number; currency: Currency }
 
 const SIGN: [RegExp, Currency][] = [[/₹|\b(?:rs|inr|rupees?)(?![a-z])/i, "₹"], [/\$|\b(?:usd|dollars?)\b/i, "$"], [/€|\b(?:eur|euros?)\b/i, "€"], [/£|\b(?:gbp|pounds?)\b/i, "£"]];
-const TIMES: Record<string, number> = { k: 1e3, thousand: 1e3, hazar: 1e3, hazaar: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, crore: 1e7, crores: 1e7 };
+const TIMES: Record<string, number> = { k: 1e3, thousand: 1e3, hazar: 1e3, hazaar: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, crore: 1e7, crores: 1e7, million: 1e6 };
 const NUMBER = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s?(${Object.keys(TIMES).sort((a, b) => b.length - a.length).join("|")})?(?![a-z\\d%])`, "gi");
 /** "At least 20,000" and "₹500 an hour" are amounts, but not the most the client will pay. */
 const NOT_A_LIMIT = /\b(?:at least|min(?:imum)?|more than|above|over|starting|starts?|onwards|not|no|per|each|every)\b|\/\s?(?:hr|hour|page|month)|\b(?:an?|the) (?:hour|page|month)\b/i;

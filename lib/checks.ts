@@ -2,11 +2,14 @@ import type { Candidate, Item } from "./types";
 import { sentenceAround, sentences } from "./rules";
 import { clauseAt, locate } from "./text";
 import { isTopic, topic } from "./topics";
-import { ABOUT_BRIEF, APPROVAL, APPROX, ASKS_US, BARE_BUDGET, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MEASURE, MONEY, NUMWORD, OFFER, PAST_WORK, PAY_TERMS, PLATFORM, RATE, RATE_TOTAL, SEO, STYLE, THEIR_PRICE, toNumber } from "./words";
+import { ABOUT_BRIEF, APPROVAL, APPROX, ASKS_US, BARE_BUDGET, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MEASURE, MONEY, NUMWORD, OFFER, NOT_JUST_ASKING, PAST_WORK, PAY_TERMS, PLATFORM, RATE, RATE_TOTAL, SEO, STYLE, THEIR_PRICE, toNumber } from "./words";
 
 const has = (src: string) => new RegExp(src, "i");
 const HAS_DATE = has(`\\b${DATE}`);
 const HAS_MONEY = has(`${MONEY}|\\d{1,3}(?:,\\d{2,3})+|${BARE_BUDGET.source}`);
+/** The client says a website is not what they want now. */
+const NO_SITE = /\b(?:don['’]?t|do not|not|no)\b[^.!?]{0,30}\b(?:web ?site|site)\b/i;
+const CHATTER = /\b(?:everything|nothing|all) else\b|\b(?:saw|seen|love[d]?|liked?|like|found) your\b|\byou(?:['’]re| are| were)? (?:the best|good|great|recommended)\b|\bcan we (?:talk|chat|call|meet)\b/i;
 /** Somebody named, or anybody who "will supply" or "is writing" something. */
 const SUPPLIES = "(?:writ|suppl|send|provid|giv|shar|tak|click|mak|handl|approv|sign|decid|translat|upload|edit|updat)";
 const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)\\.?\\s+\\w+)\\b|^[\\w’' ]+?\\s(?:will|must|should|to|is|are)\\s(?:going to\\s|to\\s)?${SUPPLIES}|^[\\w’']+\\s${SUPPLIES}`, "i");
@@ -18,7 +21,7 @@ const BETTER = /\b(?:faster|quicker|smoother|easier|better|nicer)\b/i;
 const QUALITY = /\b(?:fast|quick|smooth|light|easy|better|good|great|nice)\w*\b/i;
 const HAS_STYLE = has(`\\b(?:${STYLE})\\b`);
 const ONLY_STYLE = has(`^(?:(?:a|an|very|really|super|thoda|bit|and|&|,|look|feel|design|style|${STYLE})\\s*)+$`);
-const STARTS_WITH_NO = /^(?:no|without|do not|don['’]?t|drop|remove|skip)\b/i;
+const STARTS_WITH_NO = /^(?:(?:i|we)\s+(?:really\s+)?(?=(?:don['’]?t|do not)\s+(?:want|need)))?(?:no|without|do not|don['’]?t|drop|remove|skip)\b/i;
 /** Says how many pages there are, or lists them. "Results page" and "12 speaker profiles" do not. */
 const COUNTS_PAGES = new RegExp(`\\bpages\\b|\\blanding page\\b|\\b(?:\\d{1,3}|single|${NUMWORD})[ -]?(?:web ?)?pager?\\b`, "i");
 const listsPages = (quote: string) => !/\d/.test(quote) && ((pageCount(quote) ?? 0) >= 3 || (quote.match(/\bpage\b/gi) ?? []).length >= 2);
@@ -76,7 +79,7 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
     case "approver":
       return HAS_PERSON.test(quote) ? undefined : "Does not say who.";
     case "revisions":
-      return new RegExp(`\\b(?:\\d|${NUMWORD})\\b`, "i").test(quote) ? undefined : "No number of rounds.";
+      return new RegExp(`\\b(?:\\d|${NUMWORD})\\b`, "i").test(quote) && !/\boptions?\b/i.test(quote) ? undefined : "No number of rounds.";
     case "hosting":
       return /\b(?:have|has|own|bought|need|move|new|keep)\b/i.test(quote) ? undefined : "Does not say who has it.";
     case "languages":
@@ -167,11 +170,14 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     const at0 = c.start ?? locate(message, c.quote)?.start;
     if (c.topic === "deadline" && at0 !== undefined && isOtherDate(c.quote, sentenceAround(message, at0))) c = { ...c, topic: "other" };
     if (MAY_BE_STANDARD.has(c.topic) && (PLATFORM.test(c.quote.trim()) || (MEASURE.test(c.quote) && ![HAS_STYLE, QUALITY, HOSTED].some((re) => re.test(c.quote.replace(MEASURE, "")))))) c = { ...c, topic: "other", kind: c.kind === "vague" ? "fact" : c.kind };
-    if (ASKS_US.test(c.quote.trim())) continue;
+    // Chatter around the job: the client's questions to us, and "we don't need a website, only a logo".
+    if (c.source === "ai" && ASKS_US.test(c.quote) && !NOT_JUST_ASKING.test(c.quote)) continue;
+    if (c.source === "ai" && (c.topic === "other_feature" || c.topic === "other") && (NO_SITE.test(c.quote) || CHATTER.test(c.quote))) continue;
+    if (c.topic === "deadline" && /^\W*quick(?:ly)?\W*$/i.test(c.quote) && /\bquick\s+(?:one|question|fix|job|call|chat|note|update|help|check|quote)\b/i.test(message)) continue;
     if (c.topic === "booking" && /\brsvp\b/i.test(c.quote)) c = { ...c, topic: "contact_form", kind: "fact" };
     // "We sell mulch for $40 a yard" is what the client does, not a request for online orders.
     if ((c.topic === "ordering" || c.topic === "booking") && HAS_MONEY.test(c.quote)) c = { ...c, topic: "other", kind: "fact" };
-    if (c.topic === "business" && /^\W*(?:i|we)?\s*(?:just )?(?:need|want|looking for|require)\s+(?:an?\s+)?(?:new\s+|simple\s+)*(?:web ?)?site\W*$/i.test(c.quote)) continue;
+    if (c.topic === "business" && /^\W*(?:i|we)?\s*(?:just )?(?:need|want|looking for|require)\s+(?:an?\s+)?(?:new\s+|simple\s+|good\s+|professional\s+)*(?:(?:web ?)?site|(?:web ?(?:site)?\s+)?(?:designer|developer))\W*$/i.test(c.quote)) continue;
     if (c.topic === "budget" && PAY_TERMS.test(c.quote) && !HAS_MONEY.test(c.quote)) c = { ...c, topic: "other", kind: c.kind === "vague" ? "fact" : c.kind };
     let at = c.start !== undefined ? { start: c.start, end: c.start + c.quote.length, exact: true } : locate(message, c.quote);
     // "$40" in "$40/hr, max 30 hours" means nothing without the rest.
@@ -196,7 +202,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
 
     const clause = message.slice(span.start, span.end);
     const past = PAST_WORK.test(clause) || (c.topic === "budget" && THEIR_PRICE.test(clause) && !/\b(?:budget|pay you|spend|for (?:the|this|a) (?:web ?)?(?:site|website|job|project|work))\b/i.test(clause));
-    if ((past && HAS_PAST.has(c.topic) && /\d/.test(quote)) || (c.topic === "design" && HAS_MONEY.test(quote) && past)) {
+    if ((past && HAS_PAST.has(c.topic) && (c.topic === "pages" || /\d/.test(quote))) || (c.topic === "design" && HAS_MONEY.test(quote) && past)) {
       items.push({ id: `${c.topic}-${at.start}`, topic: c.topic, label: "unclear", quote, start: at.start, end: at.end, reason: PAST, ignored: true, fromRules: c.source === "rules" });
       continue;
     }
@@ -245,15 +251,17 @@ function merge<T extends Item & { fromRules: boolean }>(items: T[]): T[] {
 /** Two different answers to a question that has one answer: neither is Confirmed. */
 function flagConflicts(items: Item[], message: string) {
   const value: Record<string, (q: string) => string | undefined> = {
-    pages: (q) => pageCount(q)?.toString(),
+    // A list of names may leave some out, so only two stated numbers can disagree.
+    pages: (q) => (/\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|single|landing)\b/i.test(q) ? pageCount(q)?.toString() : undefined),
     deadline: (q) => q.match(HAS_DATE)?.[0].toLowerCase().replace(/(\d)(?:st|nd|rd|th)/, "$1"),
     budget: (q) => q.match(HAS_MONEY)?.[0].toLowerCase().replace(/[\s,]/g, ""),
     revisions: (q) => q.match(/\w+/)?.[0].toLowerCase(),
   };
   for (const [id, read] of Object.entries(value)) {
     const sure = items.filter((i) => i.topic === id && i.label === "confirmed");
-    if (new Set(sure.map((i) => read(i.quote))).size > 1) {
-      for (const i of sure) {
+    const said = id === "pages" ? sure.filter((i) => read(i.quote)) : sure;
+    if (new Set(said.map((i) => read(i.quote))).size > 1) {
+      for (const i of said) {
         const others = sure.filter((x) => x !== i).map((x) => `“${x.quote}”`).join(" and ");
         i.label = "unclear";
         i.reason = `The message also says ${others}.`;
@@ -264,6 +272,8 @@ function flagConflicts(items: Item[], message: string) {
   // "No online payment" and later "Stripe must work": the client has to choose. "No PayPal, only Stripe" is not a conflict.
   for (const [id, any] of Object.entries(WHOLE_FEATURE)) {
     const no = items.find((i) => i.topic === id && i.excluded && any.test(i.quote));
+    // "No blog, we tried that": a remark in the same sentence does not bring it back.
+    if (no) for (const i of items.filter((x) => x.topic === id && x !== no && !x.excluded && !x.ignored && !(x as { fromRules?: boolean }).fromRules && sameSentence(message, x, no) && !any.test(x.quote))) items.splice(items.indexOf(i), 1);
     const yes = no && items.find((i) => i.topic === id && !i.excluded && i.label === "confirmed" && !sameSentence(message, i, no));
     if (!no || !yes) continue;
     for (const i of items.filter((x) => x.topic === id && x.label === "confirmed")) {

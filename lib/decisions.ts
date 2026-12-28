@@ -1,7 +1,7 @@
 import type { Decision, Hours, Item, Job, Option, Review } from "./types";
 import { pageCount } from "./checks";
 import { HOURS_PER_PAGE, SETUP, TOPICS, type Topic } from "./topics";
-import { BARE_BUDGET, MONEY, toNumber } from "./words";
+import { BARE_BUDGET, MONEY, STYLE, toNumber } from "./words";
 
 export const MAX_QUESTIONS = 5;
 export const SETUP_ID = "setup";
@@ -139,12 +139,18 @@ function settledHours(t: Topic, items: Item[], open: Hours): Hours {
 }
 
 const disputed = (i: Item) => !!i.against && i.label === "unclear";
+const IS_STYLE = new RegExp(`\\b(?:${STYLE}|like|jaise|similar|feel|look|vibe|dark|light|bright|fancy|best|quality|young|edgy)\\b`, "i");
 const HAS_AMOUNT = new RegExp(`${MONEY}|${BARE_BUDGET.source}`, "i");
 
 function ask(t: Topic, items: Item[], cause: Decision["cause"]): string {
   const q = t.question ?? `What should “${t.title}” mean in practice?`;
-  const quote = items.find((i) => i.label === "unclear")?.quote ?? items[0]?.quote;
+  const unclear = items.filter((i) => i.label === "unclear");
+  const quote = (t.id === "design" ? unclear.find((i) => IS_STYLE.test(i.quote)) : undefined)?.quote ?? unclear[0]?.quote ?? items[0]?.quote;
   if (!quote || cause === "missing") return q;
+  if (t.id === "design" && unclear.some((i) => /\b(?:no|not|don['’]?t|without)\b[^.]*\b(?:templates?|themes?)\b/i.test(i.quote))) return `You wrote “${quote}”. Can you share two or three sites you like?`;
+  // A remark about the old site is a reason for the job, not a style.
+  if (t.id === "design" && !unclear.some((i) => IS_STYLE.test(i.quote))) return q;
+  if ((t.id === "other_feature" || t.id === "other") && cause === "unclear") return `You wrote “${quote}”. Is this something you need in this project, and if so, what should it do?`;
   const no = items.find((i) => disputed(i) && i.ruledOut);
   if (no) return `You ruled out “${no.quote}” but also asked for “${no.against}”. Which is right?`;
   const split = items.find(disputed);
