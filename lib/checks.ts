@@ -17,7 +17,7 @@ const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)
 const NEGATION = /\b(?:don['’]?t|do not|does not|doesn['’]?t|no|not|cannot|can['’]?t|haven['’]?t|without|never|nahi)\b/i;
 /** What the older, shorter rule reads as a no, although nothing is being ruled out. */
 const NOT_A_NO = /\b(?:don['’]?t|do not|doesn['’]?t|does not|didn['’]?t|can['’]?t|cannot|never)\s+(?:know|have|remember|think|mind|care|show\w*|work\w*|open\w*|load\w*|send\w*|like|see|find|get|understand)\b|\b(?:want|need)\s+(?:[\w’']+\s+){1,4}(?:in|on|from)\s+(?:the\s+|my\s+|our\s+)?$/i;
-const NEGATED_BEFORE = /\b(?:(?:don['’]?t|do not|doesn['’]?t|does not)(?:\s+(?:really|actually|even|currently))?\s+(?:want|need|require)|not (?:looking for|ready for|interested in)|no need (?:for|of))\b(?:\s+(?!have\b(?! to\b)|has\b|but\b|and\b|in\b|on\b|with\b|from\b|know\b)[\w’']+){0,7}\s*$|\b(?:no|not|don['’]?t|do not|without|never|skip|drop|remove|leave out|forget|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
+const NEGATED_BEFORE = /\b(?:(?:don['’]?t|do not|doesn['’]?t|does not)(?:\s+(?:really|actually|even|currently))?\s+(?:want|need|require)|not (?:looking for|ready for|interested in)|no need (?:for|of))\b(?:\s+(?!have\b(?! to\b)|has\b|but\b|and\b|in\b|on\b|with\b|from\b|know\b)[\w’']+){0,7}\s*$|\b(?:no|not|don['’]?t|do not|without|never|skip|drop|remove|leave out|forget|scrap|never ?mind|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
 const NEGATED_AFTER = /^\s*(?:is |are )?(?:nahi|not (?:needed|required|wanted|necessary))/i;
 const LIKE = /\b(?:like|jaise|similar to|inspired by|same as|(?:look|feel|style|vibe) of|loved?|fans? of)\b/i;
 const BETTER = /\b(?:faster|quicker|smoother|easier|better|nicer)\b/i;
@@ -323,7 +323,7 @@ function flagConflicts(items: Item[], message: string) {
     const no = items.find((i) => i.topic === id && i.excluded && any.test(i.quote));
     // "No blog, we tried that": a remark in the same sentence does not bring it back.
     if (no) for (const i of items.filter((x) => x.topic === id && x !== no && !x.excluded && !x.ignored && !(x as { fromRules?: boolean }).fromRules && sameSentence(message, x, no) && !any.test(x.quote))) items.splice(items.indexOf(i), 1);
-    const yes = no && items.find((i) => i.topic === id && !i.excluded && i.label === "confirmed" && !sameSentence(message, i, no));
+    const yes = no && items.find((i) => i.topic === id && !i.excluded && i.label === "confirmed" && (!sameSentence(message, i, no) || RETRACTED.test(message.slice(i.end, no.start))));
     if (!no || !yes) continue;
     for (const i of items.filter((x) => x.topic === id && x.label === "confirmed")) {
       i.reason = i.excluded ? `Ruled out here, but the message also asks for “${yes.quote}”.` : `Asked for here, but the message also rules out “${no.quote}”.`;
@@ -335,6 +335,9 @@ function flagConflicts(items: Item[], message: string) {
   }
 }
 
+/** "A client login area, actually, forget the login" */
+const RETRACTED = /\b(?:actually|forget|scrap|never ?mind|on second thoughts?)\b/i;
+
 /** Words that rule out a feature as a whole, not one kind of it. */
 const WHOLE_FEATURE: Record<string, RegExp> = {
   payments: /^(?:any )?(?:online )?(?:pay(?:ing|ments?)?(?: online| gateway)?)$/i,
@@ -343,6 +346,7 @@ const WHOLE_FEATURE: Record<string, RegExp> = {
   login: /^(?:any )?(?:(?:user|customer|client|member|student)s? )?(?:log ?-?in|accounts?|sign ?-?in)$/i,
   blog: /^(?:any )?blog$/i,
   gallery: /^(?:any )?(?:photo )?gallery$/i,
+  brand: /^(?:any |an? |the )?(?:new )?logo$/i,
 };
 const sameSentence = (message: string, a: Item, b: Item) => sentences(message).some((s) => [a, b].every((i) => i.start >= s.start && i.start < s.start + s.text.length));
 

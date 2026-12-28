@@ -160,6 +160,9 @@ describe("found in messages written by other AI models", () => {
     ["Website for our fair. Our budget from last year was $1,200 but this year it is not set.", "$1,200"],
     ["Website for my studio. My students pay 150k IDR per class.", "150k IDR"],
     ["Website for my class. I saw a similar site and they were charging 10k last year.", "10k"],
+    ["Website for our firm. Our previous quote from another developer was KES 85,000.", "KES 85,000"],
+    ["Site for our fest. We used to pay the last guy $1000 but he disappeared.", "pay the last guy $1000"],
+    ["Site for our council. Budget: we had £350 set aside but it is too much.", "we had £350"],
     ["Website for our shop. Our rates are Rs 450 per shirt.", "Rs 450"],
     ["Website for our school. We had a quote back in 2019 for £400.", "£400"],
   ])("not the budget: %s", (m, quote) => expect(sure(read(m, [ai(quote, "budget")]), "budget")).toEqual([]));
@@ -219,6 +222,13 @@ describe("a no that rules nothing out", () => {
   });
   it.each([["Website for our club. We do NOT want one of those online booking things.", "booking"], ["Website for our club, but no online payment.", "payments"], ["Website for us. We don't need a blog.", "blog"]])("but this does: %s", (m, topic) => {
     expect(read(m).items.find((i) => i.topic === topic)?.excluded).toBe(true);
+  });
+  it("a real deadline is kept when the word is delivered", () => {
+    expect(sure(read("A corporate website for our client. We need it delivered by 15 March."), "deadline")).toEqual(["by 15 March"]);
+  });
+  it("'actually, forget the login' reopens the login", () => {
+    const r = read("Website for our firm with a contact form and a client login area, actually, forget the login.");
+    expect(r.items.filter((i) => i.topic === "login").some((i) => i.label === "confirmed")).toBe(false);
   });
   it("a payment in parts, or a date moved later, is not settled", () => {
     expect(sure(read("Website for my class. I can pay 3000 now and 2000 after it is done."), "budget")).toEqual([]);
