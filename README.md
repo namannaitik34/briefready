@@ -124,7 +124,7 @@ The same check was run with the AI on 28 December 2026:
 
 The AI answered every one. Seventeen of the 19 facts missed in the large run were one mistake: "Put a WhatsApp button on every page" was read as an instruction to the tool. That is fixed, and those messages were run again. One request was also flagged for leaking private hours. It had not: the client's phone number contained the digits the check looks for, so the check was corrected.
 
-The label rules and the AI prompt have changed since those two runs. The 4,000 requests pass again with the rules alone.
+The label rules and the AI prompt changed after those two runs, so the first 2,000 requests were run again with the new prompt on 29 December. With the final label code, nothing false was confirmed in any of them, and 8,026 of 8,028 clear facts were found, with a median time of 0.79 s. Sixteen requests got no answer the first time and had to be sent again. This run also found a mistake: in 36 of the 2,000, an instruction such as "Write to …@…" was listed as a point about the project, with the client's email address in it. The address had been masked before the message went to the AI. That is fixed, and the saved AI answers were checked again with the fix. The 4,000 requests also pass with the rules alone.
 
 These requests are built from a small set of sentences, so this shows safety and reliability. The table above is the better guide to accuracy.
 
