@@ -115,6 +115,11 @@ it.each(["other", "contact_form", "integration"])("does not list a phone number 
   expect(label(m, "4 pages")?.label).toBe("confirmed");
 });
 
+it("does not list 'Write to law firm@…' as a point", () => {
+  const m = "A website for my firm. Write to law firm11@example.com.";
+  expect(label(m, "Write to", [ai("Write to law ##################", "content")])).toBeUndefined();
+});
+
 it("keeps a form that sends to an address", () => {
   expect(label("A website with an order sheet emailed to info@shop.in", "order sheet", [ai("order sheet emailed to ############", "contact_form")])?.label).toBe("confirmed");
 });

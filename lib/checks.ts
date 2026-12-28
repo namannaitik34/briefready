@@ -125,7 +125,8 @@ const isOtherDate = (quote: string, sentence: string) =>
 /** Nothing but a masked phone number or address, and words like "call me on". */
 const onlyContact = (quote: string) =>
   /#{4}/.test(quote) &&
-  !/\p{L}/u.test(quote.replace(/\b(?:please|call|ring|contact|reach|text|message|e-?mail|mail|write|whats ?app|phone|mobile|number|no|id|details?|me|us|him|her|my|our|the|is|on|at|to|or|and|for|by|karo|kare|par)\b/gi, ""));
+  (/^\W*(?:please\s+|pls\s+|you can\s+|just\s+)*(?:call|write|e-?mail|mail|contact|reach|text|message|whats ?app|ping|ring|dm)\b(?!.*\b(?:form|orders?|button|link|page|leads?|enquir\w+|submissions?)\b)/i.test(quote) ||
+  !/\p{L}/u.test(quote.replace(/\b(?:please|call|ring|contact|reach|text|message|e-?mail|mail|write|whats ?app|phone|mobile|number|no|id|details?|me|us|him|her|my|our|the|is|on|at|to|or|and|for|by|karo|kare|par)\b/gi, "")));
 
 /** Topics where plain code can test the words, so the model's own view of vagueness is not needed. */
 const CODE_DECIDES = new Set(["business", "brand", "pages", "design", "deadline", "budget", "revisions"]);
