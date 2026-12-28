@@ -1,17 +1,18 @@
 "use client";
 
+import { ArrowCounterClockwiseIcon, PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReviewReply } from "@/app/api/review/route";
 import { decide } from "@/lib/decisions";
 import { mask } from "@/lib/mask";
 import { buildReview, looksLikeWebsite, MAX_LENGTH, MIN_LENGTH } from "@/lib/review";
-import { SAMPLES } from "@/lib/samples";
 import type { Hours, Review } from "@/lib/types";
 import { Documents, type Drafts } from "./Documents";
 import { Points } from "./Points";
 import { Questions } from "./Questions";
 import { RangePanel } from "./RangePanel";
 import { RequestText } from "./RequestText";
+import { Start } from "./Start";
 
 interface Work {
   review: Review;
@@ -48,6 +49,7 @@ export function Workspace() {
   const [ready, setReady] = useState(false);
   const running = useRef<AbortController | null>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const newResult = useRef(false);
 
   // The draft lives in this browser tab only, so a refresh does not lose work.
   useEffect(() => {
@@ -64,6 +66,13 @@ export function Workspace() {
       sessionStorage.setItem(SAVED, JSON.stringify({ text, work: work && { ...work, past: [] } }));
     } catch {}
   }, [ready, text, work]);
+
+  // Screen readers and keyboards start at the result, in the same moment it appears. Any later could steal focus.
+  useEffect(() => {
+    if (!work || !newResult.current) return;
+    newResult.current = false;
+    resultHeading.current?.focus({ preventScroll: true });
+  }, [work]);
 
   const outcome = useMemo(() => (work ? decide(work.review) : null), [work]);
 
@@ -82,12 +91,18 @@ export function Workspace() {
     setActive(null);
     setReading(false);
     window.scrollTo({ top: 0 });
-    requestAnimationFrame(() => resultHeading.current?.focus());
+    newResult.current = true;
   }
 
   function cancel() {
     running.current?.abort();
     setReading(false);
+  }
+
+  /** A phrase leads to its point in the list, and a point leads back to its phrase. */
+  function pick(id: string, to: "mark" | "point") {
+    setActive(id);
+    document.querySelector(`[data-${to}~="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" });
   }
 
   const change = (next: (r: Review) => Review) =>
@@ -102,78 +117,45 @@ export function Workspace() {
 
   return (
     <>
-      <header className="top">
-        <div className="wrap top-row">
-          <span className="logo">BriefReady</span>
-          {work ? (
-            <div className="top-actions">
-              <button className="ghost" onClick={undo} disabled={!work.past.length}>Undo</button>
-              <button className="ghost" onClick={() => restart(false)}>New request</button>
-            </div>
-          ) : <span className="top-note">For website projects</span>}
-        </div>
+      <header className="wrap top">
+        <span className="logo">BriefReady</span>
+        {work ? (
+          <div className="top-actions">
+            <button className="plain" onClick={undo} disabled={!work.past.length}><ArrowCounterClockwiseIcon aria-hidden size={18} />Undo</button>
+            <button className="plain" onClick={() => restart(false)}><PlusIcon aria-hidden size={18} />New request</button>
+          </div>
+        ) : <span className="top-note">For website projects</span>}
       </header>
 
-      {!work && (
-        <main className="wrap start">
-          <h1>Know what you’re quoting before you quote it</h1>
-          <p className="lead">Paste a client’s message. See what they decided, what is still unclear, and the few questions that change your quote most.</p>
-          <form onSubmit={(e) => { e.preventDefault(); start(text); }}>
-            <label htmlFor="request">The client’s message</label>
-            <textarea
-              id="request" rows={8} value={text} disabled={reading} aria-invalid={!!error} aria-describedby="request-note"
-              placeholder="Example: Build a modern website for my shop quickly. A few pages, and people should be able to order."
-              onChange={(e) => { setText(e.target.value); setError(""); }}
-            />
-            {error && <p className="error" role="alert">{error}</p>}
-            <div className="start-actions">
-              <button className="main" type="submit" disabled={reading || !ready}>{reading ? "Reading the message…" : "Review this message"}</button>
-              {reading && <button className="plain" type="button" onClick={cancel}>Cancel</button>}
-            </div>
-            <p id="request-note" className="small">Your text goes to an AI provider, Adaption, which has its own terms. Phone numbers and email addresses are hidden first, but please remove anything else private. BriefReady does not store the message.</p>
-          </form>
-          <section className="samples" aria-labelledby="samples-title">
-            <h2 id="samples-title">Or try an invented example</h2>
-            <div className="sample-row">
-              {SAMPLES.map((s) => (
-                <button key={s.id} className="sample" disabled={reading || !ready} onClick={() => { setText(s.text); start(s.text); }}>
-                  <strong>{s.name}</strong>
-                  <span>{s.text}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        </main>
-      )}
+      {!work && <Start text={text} setText={(t) => { setText(t); setError(""); }} reading={reading} ready={ready} error={error} onStart={start} onCancel={cancel} />}
 
       {work && outcome && (
-        <main className="wrap review">
+        <main>
           <h1 className="sr-only" ref={resultHeading} tabIndex={-1}>Review of the client’s message</h1>
-          <aside className="left">
-            <RequestText review={work.review} active={active} onPick={setActive} onEdit={() => { setText(work.review.message); restart(true); }} />
-            <RangePanel outcome={outcome} first={work.first} change={change} />
-          </aside>
-          <div className="right">
-            {work.reply.mode === "basic" && (
-              <p className="notice" role="status">
-                <strong>Basic check.</strong>{" "}
-                {work.reply.why === "busy" ? "The AI has reached its limit for now" : work.reply.why === "not_set_up" ? "The AI is not connected" : "The AI could not be reached"}
-                , so only the built-in rules read this message. They can miss points, so read the message yourself too.
-              </p>
-            )}
-            {!looksLikeWebsite(work.review.message) && (
-              <p className="notice">This version is made for website projects. The message does not mention a site, so the missing points may not fit.</p>
-            )}
-            <Points review={work.review} outcome={outcome} active={active} onPick={setActive} change={change} />
-            <Questions review={work.review} outcome={outcome} change={change} />
-            <Documents review={work.review} outcome={outcome} drafts={work.drafts}
-              setDrafts={(drafts) => setWork((w) => w && { ...w, drafts })} />
+          <RangePanel outcome={outcome} first={work.first} change={change} />
+          <div className="wrap review">
+            <RequestText review={work.review} active={active} onPick={(id) => pick(id, "point")} onEdit={() => { setText(work.review.message); restart(true); }} />
+            <div className="findings">
+              {work.reply.mode === "basic" && (
+                <p className="notice" role="status">
+                  <WarningIcon aria-hidden size={20} />
+                  <span><strong>Basic check.</strong>{" "}
+                  {work.reply.why === "busy" ? "The AI has reached its limit for now" : work.reply.why === "not_set_up" ? "The AI is not connected" : "The AI could not be reached"}
+                  , so only the built-in rules read this message. They can miss points, so read the message yourself too.</span>
+                </p>
+              )}
+              {!looksLikeWebsite(work.review.message) && (
+                <p className="notice"><WarningIcon aria-hidden size={20} /><span>This version is made for website projects. The message does not mention a site, so the missing points may not fit.</span></p>
+              )}
+              <Points review={work.review} outcome={outcome} active={active} onPick={(id) => pick(id, "mark")} change={change} />
+              <Questions review={work.review} outcome={outcome} change={change} />
+              <Documents review={work.review} outcome={outcome} drafts={work.drafts}
+                setDrafts={(drafts) => setWork((w) => w && { ...w, drafts })} />
+            </div>
           </div>
-          {/* Phones only: the range stays in view while answering. Screen readers use the panel above. */}
-          <p className="mini" aria-hidden="true">Quote Range <strong>{outcome.range.low === outcome.range.high ? outcome.range.low : `${outcome.range.low} to ${outcome.range.high}`} hours</strong></p>
         </main>
       )}
-      <footer className="wrap foot">Made by team beluga for the HackTheFuture Hackathon, 2026. A matching quote shows what the client wrote, not what they meant. Labels can be wrong, so check them before you send anything.</footer>
+      <footer className="wrap foot"><span>Made by team beluga for the HackTheFuture Hackathon, 2026. A matching quote shows what the client wrote, not what they meant. Labels can be wrong, so check them before you send anything.</span></footer>
     </>
   );
 }

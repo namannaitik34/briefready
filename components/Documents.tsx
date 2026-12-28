@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { Tabs } from "@base-ui/react/tabs";
+import { useState } from "react";
 import { briefText, checklistText, questionsText } from "@/lib/brief";
 import type { Outcome } from "@/lib/decisions";
 import type { Review } from "@/lib/types";
@@ -15,7 +16,6 @@ export function Documents({ review, outcome, drafts, setDrafts }: {
   review: Review; outcome: Outcome; drafts: Drafts; setDrafts: (d: Drafts) => void;
 }) {
   const [tab, setTab] = useState<Doc>("brief");
-  const id = useId();
   const made: Record<Doc, string> = {
     brief: briefText(review, outcome),
     checklist: checklistText(review, outcome),
@@ -29,43 +29,36 @@ export function Documents({ review, outcome, drafts, setDrafts }: {
   const reset = () => setDrafts({ ...drafts, [tab]: undefined });
   const keep = () => setDrafts({ ...drafts, [tab]: { text: draft!.text, from: made[tab] } });
 
-  function move(e: React.KeyboardEvent) {
-    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    const next = DOCS[(DOCS.indexOf(tab) + step + DOCS.length) % DOCS.length];
-    setTab(next);
-    document.getElementById(`${id}-${next}`)?.focus();
-  }
-
   return (
-    <section aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>Edit and copy</h2>
+    <section aria-labelledby="docs-title">
+      <h2 id="docs-title">Edit and copy</h2>
       <p className="section-note">Open points stay marked “To be confirmed”. Your hours are never included.</p>
-      <div className="docs">
-        <div className="tabs" role="tablist" aria-label="Documents" onKeyDown={move}>
-          {DOCS.map((d) => (
-            <button key={d} id={`${id}-${d}`} role="tab" aria-selected={d === tab} aria-controls={`${id}-panel`} tabIndex={d === tab ? 0 : -1} onClick={() => setTab(d)}>{NAMES[d]}</button>
-          ))}
-        </div>
-        <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`}>
-          {stale && (
-            <div className="notice" role="status">
-              You edited this text, and the review has changed since.
-              <span className="notice-actions">
-                <button className="second" onClick={reset}>Use the new version</button>
-                <button className="plain" onClick={keep}>Keep mine</button>
-              </span>
+      <Tabs.Root value={tab} onValueChange={(v) => setTab(v as Doc)}>
+        <Tabs.List className="tabs" aria-label="Documents" activateOnFocus>
+          {DOCS.map((d) => <Tabs.Tab key={d} value={d} className="tab">{NAMES[d]}</Tabs.Tab>)}
+          <Tabs.Indicator className="tab-line" />
+        </Tabs.List>
+        {DOCS.map((d) => (
+          <Tabs.Panel key={d} value={d} tabIndex={-1}>
+            {stale && (
+              <div className="notice" role="status">
+                You edited this text, and the review has changed since.
+                <span className="notice-actions">
+                  <button className="second" onClick={reset}>Use the new version</button>
+                  <button className="plain" onClick={keep}>Keep mine</button>
+                </span>
+              </div>
+            )}
+            <textarea className="doc" aria-label={`${NAMES[d]} text`} spellCheck value={shown(d)} onChange={(e) => edit(e.target.value)}
+              rows={Math.min(28, Math.max(8, shown(d).split("\n").length + 1))} />
+            <div className="doc-actions">
+              <CopyButton main text={shown(d)} label={`Copy ${NAMES[d].toLowerCase()}`} />
+              <CopyButton text={`${shown("brief")}\n\n${shown("checklist")}`} label="Copy brief and checklist" />
+              {draft && !stale && <button className="plain" onClick={reset}>Discard my edits</button>}
             </div>
-          )}
-          <textarea className="doc" aria-label={`${NAMES[tab]} text`} spellCheck value={shown(tab)} onChange={(e) => edit(e.target.value)}
-            rows={Math.min(28, Math.max(8, shown(tab).split("\n").length + 1))} />
-          <div className="doc-actions">
-            <CopyButton main text={shown(tab)} label={`Copy ${NAMES[tab].toLowerCase()}`} />
-            <CopyButton text={`${shown("brief")}\n\n${shown("checklist")}`} label="Copy brief and checklist" />
-            {draft && !stale && <button className="plain" onClick={reset}>Discard my edits</button>}
-          </div>
-        </div>
-      </div>
+          </Tabs.Panel>
+        ))}
+      </Tabs.Root>
     </section>
   );
 }

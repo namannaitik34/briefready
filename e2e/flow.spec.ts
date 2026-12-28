@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const BAKERY = "Need a site for my bakery in Pune. 5 pages, online cake orders and a contact form. Something clean and modern. Need it ASAP, budget is flexible. I will send the photos.";
@@ -125,7 +126,53 @@ test("nothing spills sideways and the console is clean", async ({ page }) => {
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.on("pageerror", (e) => problems.push(e.message));
   await review(page, BAKERY + " https://example.com/" + "long".repeat(60));
-  const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(extra).toBeLessThanOrEqual(0);
+  await page.getByRole("button", { name: "Order form only" }).or(page.getByRole("button", { name: "Ready-made theme" })).first().click();
+  const wide = page.viewportSize()!;
+  for (const width of [wide.width, 320, 360, 768]) {
+    await page.setViewportSize({ width, height: wide.height });
+    const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(extra, `${width} wide`).toBeLessThanOrEqual(0);
+  }
   expect(problems).toEqual([]);
+});
+
+test("no accessibility problems that axe can find", async ({ page }) => {
+  const problems = async () => (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Review this message" })).toBeEnabled();
+  expect(await problems()).toEqual([]);
+  await review(page, BAKERY);
+  await page.getByRole("button", { name: "Order form only" }).click();
+  expect(await problems()).toEqual([]);
+  await page.getByRole("button", { name: "Change the hours" }).click();
+  await expect(page.getByLabel("Style: largest hours")).toBeVisible();
+  expect(await problems()).toEqual([]);
+});
+
+test("documents and hours work from the keyboard", async ({ page, isMobile }) => {
+  test.skip(!!isMobile, "phones have no keyboard here");
+  await review(page, BAKERY);
+  await page.getByRole("tab", { name: "Brief" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByLabel("Checklist text")).toBeVisible();
+  const hours = page.getByRole("button", { name: "Change the hours" });
+  await hours.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Style: largest hours")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Style: largest hours")).toHaveCount(0);
+  await expect(hours).toBeFocused();
+});
+
+test("a marked phrase leads to its point, and back", async ({ page }) => {
+  await review(page, BAKERY);
+  await page.getByTestId("message").getByText("budget is flexible").click();
+  const point = page.getByTestId("unclear").getByRole("listitem").filter({ hasText: "budget is flexible" });
+  await expect(point).toHaveClass(/on/);
+  await expect(point).toBeInViewport({ ratio: 0.9 });
+  await page.getByRole("button", { name: "contact form" }).first().click();
+  await expect(page.locator("mark.on")).toHaveText("contact form");
+  await expect(page.locator("mark.on")).toBeInViewport({ ratio: 0.9 });
 });

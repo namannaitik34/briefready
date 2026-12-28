@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
+import { useMemo } from "react";
 import type { Item, Review } from "@/lib/types";
 
 /** Splits the message at every quote edge, so quotes that overlap still show. */
@@ -13,29 +14,24 @@ function pieces(message: string, items: Item[]) {
 
 export function RequestText({ review, active, onPick, onEdit }: { review: Review; active: string | null; onPick: (id: string) => void; onEdit: () => void }) {
   const parts = useMemo(() => pieces(review.message, review.items), [review]);
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (active) box.current?.querySelector(".on")?.scrollIntoView({ block: "nearest" });
-  }, [active]);
 
   return (
-    <section className="card request" aria-labelledby="request-title">
+    <section className="request" aria-labelledby="request-title">
       <div className="card-head">
         <h2 id="request-title">The client’s message</h2>
-        <button className="plain" onClick={onEdit}>Edit message</button>
+        <button className="plain" onClick={onEdit}><PencilSimpleIcon aria-hidden size={16} />Edit message</button>
       </div>
-      <div className="message" ref={box} data-testid="message">
+      <div className="message" data-testid="message">
         {parts.map((p) => {
           const item = p.items.find((i) => i.id === active) ?? p.items[0];
           if (!item) return <span key={p.from}>{p.text}</span>;
           return (
-            <mark key={p.from} className={`${item.label}${item.id === active ? " on" : ""}`} onClick={() => onPick(item.id)}
+            <mark key={p.from} data-mark={p.items.map((i) => i.id).join(" ")} className={`${item.label}${item.id === active ? " on" : ""}`} onClick={() => onPick(item.id)}
               title={item.excluded ? "Not wanted" : item.label === "confirmed" ? "Confirmed" : "Unclear"}>{p.text}</mark>
           );
         })}
       </div>
-      <p className="legend"><span className="key confirmed">Confirmed</span><span className="key unclear">Unclear</span></p>
+      <p className="legend"><span className="confirmed">Confirmed</span><span className="unclear">Unclear</span></p>
     </section>
   );
 }

@@ -58,6 +58,12 @@ The live site uses the open model Qwen4 35B, hosted by Adaption. It was chosen f
 | The AI is down or over its limit | The page says "Basic check" and the rules read the message |
 | The user edits the brief, then answers a question | Their edit stays until they choose the new version |
 
+## Design
+
+The Quote Range is drawn as a tape measure: bright where the job could still land, striped where answers have cut it. The message carries the same marks as the lists: a solid line for Confirmed, a squiggle for Unclear, a dashed blank for Missing. Anything the client wrote is set in the serif, and anything the tool says is in the sans.
+
+Open-source parts: [Base UI](https://base-ui.com) for the tabs, the hours panel and the folding list (MIT), [Phosphor](https://phosphoricons.com) icons (MIT), [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) and [Source Serif 4](https://github.com/adobe-fonts/source-serif) (SIL Open Font License), and [axe-core](https://github.com/dequelabs/axe-core) for the accessibility tests (MPL 2.0). The styles are plain CSS in `app/globals.css`.
+
 ## Privacy
 
 Phone numbers and email addresses are hidden in the browser before the message is sent. The server does not store or log them. The masked message goes to Adaption, which runs the model, with storage turned off in the request. The draft is kept in the open browser tab only.
