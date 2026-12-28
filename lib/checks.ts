@@ -2,7 +2,7 @@ import type { Candidate, Item } from "./types";
 import { sentenceAround, sentences } from "./rules";
 import { clauseAt, locate } from "./text";
 import { isTopic, topic } from "./topics";
-import { ABOUT_BRIEF, APPROVAL, APPROX, ASKS_US, BARE_BUDGET, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MEASURE, MONEY, NUMWORD, OFFER, NOT_JUST_ASKING, PAST_WORK, PAY_TERMS, PLATFORM, RATE, RATE_TOTAL, SAID, SEO, STYLE, THEIR_PRICE, toNumber } from "./words";
+import { ABOUT_BRIEF, APPROVAL, APPROX, ASKS_US, BARE_BUDGET, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MEASURE, MONEY, MONTH, NUMWORD, OFFER, NOT_JUST_ASKING, PAST_WORK, PAY_TERMS, PLATFORM, RATE, RATE_TOTAL, SAID, SEO, STYLE, THEIR_PRICE, toNumber } from "./words";
 
 const has = (src: string) => new RegExp(src, "i");
 const HAS_DATE = has(`\\b${DATE}`);
@@ -15,7 +15,9 @@ const CHATTER = /\b(?:everything|nothing|all) else\b|\b(?:saw|seen|love[d]?|like
 const SUPPLIES = "(?:writ|suppl|send|provid|giv|shar|tak|click|mak|handl|approv|sign|decid|translat|upload|edit|updat)";
 const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)\\.?\\s+\\w+)\\b|^[\\w’' ]+?\\s(?:will|must|should|to|is|are)\\s(?:going to\\s|to\\s)?${SUPPLIES}|^[\\w’']+\\s${SUPPLIES}`, "i");
 const NEGATION = /\b(?:don['’]?t|do not|does not|doesn['’]?t|no|not|cannot|can['’]?t|haven['’]?t|without|never|nahi)\b/i;
-const NEGATED_BEFORE = /\b(?:don['’]?t|do not|doesn['’]?t|does not|didn['’]?t|not looking for|not ready for|no need)\b(?:\s+(?:really|actually|even))?(?:\s+(?:want|need|like|for|of))?(?:\s+(?!have\b(?! to\b)|has\b|but\b)[\w’']+){0,7}\s*$|\b(?:no|not|don['’]?t|do not|without|never|skip|drop|remove|leave out|forget|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
+/** What the older, shorter rule reads as a no, although nothing is being ruled out. */
+const NOT_A_NO = /\b(?:don['’]?t|do not|doesn['’]?t|does not|didn['’]?t|can['’]?t|cannot|never)\s+(?:know|have|remember|think|mind|care|show\w*|work\w*|open\w*|load\w*|send\w*|like|see|find|get|understand)\b|\b(?:want|need)\s+(?:[\w’']+\s+){1,4}(?:in|on|from)\s+(?:the\s+|my\s+|our\s+)?$/i;
+const NEGATED_BEFORE = /\b(?:(?:don['’]?t|do not|doesn['’]?t|does not)(?:\s+(?:really|actually|even|currently))?\s+(?:want|need|require)|not (?:looking for|ready for|interested in)|no need (?:for|of))\b(?:\s+(?!have\b(?! to\b)|has\b|but\b|and\b|in\b|on\b|with\b|from\b|know\b)[\w’']+){0,7}\s*$|\b(?:no|not|don['’]?t|do not|without|never|skip|drop|remove|leave out|forget|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
 const NEGATED_AFTER = /^\s*(?:is |are )?(?:nahi|not (?:needed|required|wanted|necessary))/i;
 const LIKE = /\b(?:like|jaise|similar to|inspired by|same as|(?:look|feel|style|vibe) of|loved?|fans? of)\b/i;
 const BETTER = /\b(?:faster|quicker|smoother|easier|better|nicer)\b/i;
@@ -168,7 +170,7 @@ function takenBack(id: string, after: string): boolean {
   const next = after.match(SECOND_THOUGHT)?.[1];
   if (!next) return false;
   if (id === "budget") return /\d{2,}/.test(next) && !HAS_DATE.test(next) && !/\bpages?\b/i.test(next);
-  if (id === "deadline") return HAS_DATE.test(next) || /\b(?:next|this|after|later|earlier|sooner)\b/i.test(next);
+  if (id === "deadline") return HAS_DATE.test(next) || has(`\\b(?:${MONTH})\\b`).test(next) || /\b(?:next|this|after|later|earlier|sooner)\b/i.test(next);
   return id === "pages" && COUNTS_PAGES.test(next);
 }
 
@@ -211,7 +213,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     if (c.topic === "booking" && /\brsvp\b/i.test(c.quote)) c = { ...c, topic: "contact_form", kind: "fact" };
     // "We sell mulch for $40 a yard" is what the client does, not a request for online orders.
     if ((c.topic === "ordering" || c.topic === "booking") && HAS_MONEY.test(c.quote)) c = { ...c, topic: "other", kind: "fact" };
-    if (c.topic === "business" && /^for an? .*\b(?:site|website|page|designer|developer|dev)\b/i.test(c.quote)) continue;
+    if (c.topic === "business" && /^for an? .*\b(?:site|website|page|designer|developer|dev|logo|redesign)\b/i.test(c.quote)) continue;
     if (c.topic === "deadline" && /\b(?:reply|respond|get back|answer|call|message)\b/i.test(c.quote) && !HAS_DATE.test(c.quote)) continue;
     if (/^\W*(?:i|we)?\s*(?:just )?(?:need|want|looking for|require)\s+(?:an?\s+)?(?:new\s+|simple\s+|good\s+|professional\s+)*(?:(?:web ?)?site|(?:web ?(?:site)?\s+)?(?:designer|developer))\W*$/i.test(c.quote)) continue;
     if (c.topic === "budget" && PAY_TERMS.test(c.quote) && !HAS_MONEY.test(c.quote)) c = { ...c, topic: "other", kind: c.kind === "vague" ? "fact" : c.kind };
@@ -233,7 +235,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     const span = clauseAt(message, at.start, at.end);
     const before = message.slice(span.start, at.start);
     const canExclude = topic(c.topic).isFeature || CAN_EXCLUDE.has(c.topic);
-    const negated = (NEGATED_BEFORE.test(before) && !/\bnot (?:just|only|sure|yet)\b/i.test(before)) || STARTS_WITH_NO.test(quote) || NEGATED_AFTER.test(message.slice(at.end, span.end));
+    const negated = (NEGATED_BEFORE.test(before) && !NOT_A_NO.test(before) && !/\bnot (?:just|only|sure|yet)\b/i.test(before)) || STARTS_WITH_NO.test(quote) || NEGATED_AFTER.test(message.slice(at.end, span.end));
     const excluded = canExclude && at.exact && (negated || (c.kind === "exclusion" && NEGATION.test(quote) && !/\b(?:have|has|got)\b/i.test(quote))) && !/\b(?:don['’]?t|do not|doesn['’]?t) have\b/i.test(before) && !HEDGE.test(message.slice(span.start, span.end));
 
     const clause = message.slice(span.start, span.end);
@@ -255,6 +257,10 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
 
   let kept = merge(items);
   flagConflicts(kept, message);
+  for (const i of kept) if (i.topic === "budget" && i.label === "confirmed" && /^\s*(?:\S+\s+)?(?:now|today|first|upfront|up front|in advance|advance|to start)\b[^.!?\n]{0,40}?\d{2,}/i.test(message.slice(i.end))) {
+    i.label = "unclear";
+    i.reason = "This is one part of the payment. Check the total.";
+  }
   for (const i of kept) if (i.label === "confirmed" && !i.excluded && takenBack(i.topic, message.slice(i.end, i.end + 110))) {
     i.label = "unclear";
     i.reason = "The client changes this straight after.";

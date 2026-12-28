@@ -207,3 +207,16 @@ describe("the kind of job", () => {
     expect(out.decisions.map((d) => d.id)).not.toEqual(expect.arrayContaining(["pages"]));
   });
 });
+
+describe("a no that rules nothing out", () => {
+  it.each([["Website for our choir. I don't know the login for the old one, but members need a login.", "login"], ["Fix my site. The menu doesnt show on mobile and the contact form goes to my old email.", "contact_form"], ["A logo for my gym. I dont want any dumbbells in the logo.", "brand"]])("%s", (m, topic) => {
+    expect(read(m).items.some((i) => i.topic === topic && i.excluded)).toBe(false);
+  });
+  it.each([["Website for our club. We do NOT want one of those online booking things.", "booking"], ["Website for our club, but no online payment.", "payments"], ["Website for us. We don't need a blog.", "blog"]])("but this does: %s", (m, topic) => {
+    expect(read(m).items.find((i) => i.topic === topic)?.excluded).toBe(true);
+  });
+  it("a payment in parts, or a date moved later, is not settled", () => {
+    expect(sure(read("Website for my class. I can pay 3000 now and 2000 after it is done."), "budget")).toEqual([]);
+    expect(sure(read("Website for us. We'd like to launch by 15 March because we have a pitch then. Wait, actually the pitch moved to April."), "deadline")).toEqual([]);
+  });
+});
