@@ -41,6 +41,7 @@ export function decide(r: Review): Outcome {
   const wanted = (id: string) => live.filter((i) => i.topic === id && !i.excluded);
   const ruledOut = (id: string) => live.some((i) => i.topic === id && i.excluded);
   const sure = (id: string) => wanted(id).length > 0 && wanted(id).every((i) => i.label === "confirmed");
+  const stated = (id: string, words = /./) => wanted(id).some((i) => i.label === "confirmed" && words.test(i.quote)) && !wanted(id).some(disputed);
   const decisions: Decision[] = [];
 
   const add = (t: Topic, id: string, items: Item[], cause: Decision["cause"], hours: Hours) => {
@@ -87,13 +88,18 @@ export function decide(r: Review): Outcome {
       if (t.required && !ruledOut(t.id)) add(t, t.id, [], "missing", open);
       continue;
     }
+    // "Add items to their cart" has already answered whether a simple order form would do.
+    if (t.id === "ordering" && !ruledOut("payments") && !items.some(disputed) && stated("ordering", /\b(?:cart|basket|check-?out)\b/i) && (stated("payments") || sure("ordering"))) {
+      add(t, t.id, items, undefined, { low: 18, high: 24 });
+      continue;
+    }
     if (!sure(t.id)) {
       add(t, t.id, items, "unclear", open);
       continue;
     }
 
     // Everything the message says about this topic is Confirmed.
-    if (t.id === "ordering" && sure("payments")) add(t, t.id, items, undefined, { low: 18, high: 24 });
+    if (t.id === "ordering" && stated("payments")) add(t, t.id, items, undefined, { low: 18, high: 24 });
     else if (t.id === "ordering" && ruledOut("payments")) add(t, t.id, items, undefined, { low: 4, high: 4 });
     // "A booking enquiry form, not a real booking system"
     else if (t.id === "booking" && ruledOut("booking")) add(t, t.id, items, undefined, { low: 4, high: 4 });
@@ -140,6 +146,11 @@ function settledHours(t: Topic, items: Item[], open: Hours): Hours {
   return t.settled ?? open;
 }
 
+/** A question has to be quick to read, so a long quote is cut at a word. */
+const short = (quote: string) => {
+  const line = quote.replace(/\s+/g, " ").trim();
+  return line.length <= 110 ? line : `${line.slice(0, 100).replace(/\W*\s\S*$/, "")}…`;
+};
 const disputed = (i: Item) => !!i.against && i.label === "unclear";
 const IS_STYLE = new RegExp(`\\b(?:${STYLE}|like|jaise|similar|feel|look|vibe|dark|light|bright|fancy|best|quality|young|edgy)\\b`, "i");
 const HAS_AMOUNT = new RegExp(`${MONEY}|${BARE_BUDGET.source}`, "i");
@@ -147,7 +158,8 @@ const HAS_AMOUNT = new RegExp(`${MONEY}|${BARE_BUDGET.source}`, "i");
 function ask(t: Topic, items: Item[], cause: Decision["cause"]): string {
   const q = t.question ?? `What should “${t.title}” mean in practice?`;
   const unclear = items.filter((i) => i.label === "unclear");
-  const quote = (t.id === "design" ? unclear.find((i) => IS_STYLE.test(i.quote)) : undefined)?.quote ?? unclear[0]?.quote ?? items[0]?.quote;
+  const found = (t.id === "design" ? unclear.find((i) => IS_STYLE.test(i.quote)) : undefined)?.quote ?? unclear[0]?.quote ?? items[0]?.quote;
+  const quote = found && short(found);
   if (!quote || cause === "missing") return q;
   if (t.id === "design" && unclear.some((i) => /\b(?:no|not|don['’]?t|without)\b[^.]*\b(?:templates?|themes?)\b/i.test(i.quote))) return `You wrote “${quote}”. Can you share two or three sites you like?`;
   // A remark about the old site is a reason for the job, not a style.
@@ -159,7 +171,9 @@ function ask(t: Topic, items: Item[], cause: Decision["cause"]): string {
   if (split) return `You wrote “${split.quote}” in one place and “${split.against}” in another. Which is right?`;
   if (t.id === "budget" && /\b(?:no|not|don['’]?t|haven['’]?t|yet|discuss|undecided)\b/i.test(quote) && !HAS_AMOUNT.test(quote)) return `You wrote “${quote}”. Could you share even a rough range, so I can suggest something that fits?`;
   if (t.id === "deadline" && /\b(?:no (?:rush|hurry|urgency|deadline)|not urgent|whenever|no particular)\b/i.test(quote)) return `You wrote “${quote}”. Is there still a date it should be ready by?`;
-  if (t.id === "budget" && /\brate\b/.test(items.find((i) => i.quote === quote)?.reason ?? "")) return `You wrote “${quote}”. What total have you set aside for this?`;
+  if (t.id === "budget" && /\brate\b/.test(items.find((i) => i.quote === found)?.reason ?? "")) return `You wrote “${quote}”. What total have you set aside for this?`;
+  // "A fixed price for each stage" is what they want from us. It says nothing about their budget.
+  if (t.id === "budget" && !HAS_AMOUNT.test(quote) && /\b(?:fixed|firm|separate\w*|breakdown|milestones?|per stage|agreed)\b/i.test(quote)) return q;
   if (t.id === "budget" && HAS_AMOUNT.test(quote)) return `You wrote “${quote}”. Is that the most you can spend on this project?`;
   return cause === "unclear" ? `You wrote “${quote}”. ${q}` : `About “${quote}”: ${q[0].toLowerCase()}${q.slice(1)}`;
 }

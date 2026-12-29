@@ -20,6 +20,12 @@ const OWNED = /\b(?:have|has|got|our|my|existing|current|old|for|on|to|in)\W+(?:
 const NOT_WANTED = new RegExp(`\\b(?:don['’]?t|do not|didn['’]?t|not|no|without)\\s+(?:[\\w’']+\\s+){0,4}?(?:web ?site|site|landing page|online store)\\b(?:\\s+yet)?`, "gi");
 /** A site is often described only by what it does: "searchable listings with a map". */
 const SITE_WORDS = new RegExp(`\\b(?:${SITE}|pages?|domain|online)\\b`, "i");
+/** Work on software that already exists: "I have a working web app and need the back end". */
+export const OWN_WEB_APP = /\b(?:have|has|our|my|existing|working|current|improv\w+|maintain\w*|fix\w*)\b[^.!?\n]{0,50}\bweb(?:-based)?[ -]?app(?:lication)?s?\b/i;
+/** "I am looking for a Shopify developer. Experience: …": a person is wanted, and no site is described. */
+const HIRING = /\b(?:looking for|need|want|seeking|hiring|require)\s+(?:an?\s+)?(?:[\w-]+\s+){0,3}(?:developer|designer|freelancer|programmer)\b(?!\s+(?:to|who (?:can|will)|that can)\s+(?:build|make|create|design|develop|set ?up)\b)/i;
+const ANY_SITE = /\b(?:web ?sites?|sites?|stores?|shops?|(?:web ?|landing )?pages?|blog|portal|portfolio|web ?app\w*)\b/i;
+export const onlyHiring = (text: string) => HIRING.test(text) && !ANY_SITE.test(text);
 const SITE_PARTS = new Set(["pages", "contact_form", "ordering", "payments", "booking", "login", "blog", "gallery", "languages", "integration", "seo", "hosting"]);
 
 export function jobOf(text: string, items: Item[]): Job {
@@ -27,6 +33,7 @@ export function jobOf(text: string, items: Item[]): Job {
   const own = text.replace(OWNED, " ");
   const parts = new Set(items.filter((i) => !i.ignored && !i.excluded && SITE_PARTS.has(i.topic)).map((i) => i.topic)).size;
   const newSite = NEW_SITE.test(text);
+  if (onlyHiring(text)) return "other";
   if (PLATFORM.test(text) && !(APP.test(text) && !newSite)) return "platform";
   if (newSite) return "website";
   if (APP.test(text)) return "app";

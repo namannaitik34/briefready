@@ -17,14 +17,14 @@ const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)
 const NEGATION = /\b(?:don['’]?t|do not|does not|doesn['’]?t|no|not|cannot|can['’]?t|haven['’]?t|without|never|nahi)\b/i;
 /** What the older, shorter rule reads as a no, although nothing is being ruled out. */
 const NOT_A_NO = /\b(?:don['’]?t|do not|doesn['’]?t|does not|didn['’]?t|can['’]?t|cannot|never)\s+(?:know|have|remember|think|mind|care|show\w*|work\w*|open\w*|load\w*|send\w*|like|see|find|get|understand)\b|\b(?:want|need)\s+(?:[\w’']+\s+){1,4}(?:in|on|from)\s+(?:the\s+|my\s+|our\s+)?$/i;
-const NEGATED_BEFORE = /\b(?:(?:don['’]?t|do not|doesn['’]?t|does not)(?:\s+(?:really|actually|even|currently))?\s+(?:want|need|require)|not (?:looking for|ready for|interested in)|no need (?:for|of))\b(?:\s+(?!have\b(?! to\b)|has\b|but\b|and\b|in\b|on\b|with\b|from\b|know\b)[\w’']+){0,7}\s*$|\b(?:no|not|don['’]?t|do not|without|never|skip|drop|remove|leave out|forget|scrap|never ?mind|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
+const NEGATED_BEFORE = /\b(?:(?:don['’]?t|do not|doesn['’]?t|does not)(?:\s+(?:really|actually|even|currently))?\s+(?:want|need|require)|not (?:looking for|ready for|interested in)|no need (?:for|of))\b(?:\s+(?!have\b(?! to\b)|has\b|but\b|and\b|in\b|on\b|with\b|from\b|know\b)[\w’']+){0,7}\s*$|\b(?:no|not|don['’]?t|do not|without|never|skip|drop(?![ -]?(?:downs?|off|ship\w*|box))|remove|leave out|forget|scrap|never ?mind|no need (?:for|of))\b(?:\s+[\w’']+){0,3}\s*$/i;
 const NEGATED_AFTER = /^\s*(?:is |are )?(?:nahi|not (?:needed|required|wanted|necessary))/i;
 const LIKE = /\b(?:like|jaise|similar to|inspired by|same as|(?:look|feel|style|vibe) of|loved?|fans? of)\b/i;
 const BETTER = /\b(?:faster|quicker|smoother|easier|better|nicer)\b/i;
 const QUALITY = /\b(?:fast|quick|smooth|light|easy|better|good|great|nice)\w*\b/i;
 const HAS_STYLE = has(`\\b(?:${STYLE})\\b`);
 const ONLY_STYLE = has(`^(?:(?:a|an|very|really|super|thoda|bit|and|&|,|look|feel|design|style|${STYLE})\\s*)+$`);
-const STARTS_WITH_NO = /^(?:(?:i|we)\s+(?:really\s+)?(?=(?:don['’]?t|do not)\s+(?:want|need)))?(?:no|without|do not|don['’]?t|drop|remove|skip)\b/i;
+const STARTS_WITH_NO = /^(?:(?:i|we)\s+(?:really\s+)?(?=(?:don['’]?t|do not)\s+(?:want|need)))?(?:no|without|do not|don['’]?t|drop(?![ -]?(?:downs?|off|ship\w*|box))|remove|skip)\b/i;
 /** Says how many pages there are, or lists them. "Results page" and "12 speaker profiles" do not. */
 const COUNTS_PAGES = new RegExp(`\\bpages\\b|\\blanding page\\b|\\b(?:\\d{1,3}|single|${NUMWORD})[ -]?(?:web ?)?pager?\\b`, "i");
 const listsPages = (quote: string) => !/\d/.test(quote) && ((pageCount(quote) ?? 0) >= 3 || (quote.match(/\bpage\b/gi) ?? []).length >= 2);
@@ -55,14 +55,18 @@ export function pageCount(quote: string): number | undefined {
   return undefined;
 }
 
+const OWN_DESIGN = /\b(?:reference|mock-?ups?|wireframes?|prototype|samples?|screenshots?|attached|preview link|existing (?:design|layout|interface)|(?:design|interface|layout) (?:i|we) (?:have |already )*(?:created|made|did)|(?:have|provide) (?:the|a|an|our|my) (?:\w+ )?(?:design|interface))\b/i;
+/** "Works across desktop and mobile devices" can be checked. It is not a matter of taste. */
+const ALL_SCREENS = /\b(?:desktops?|laptops?|tablets?|computers?)\b.*\b(?:mobiles?|phones?|tablets?)\b|\b(?:mobiles?|phones?)\b.*\b(?:desktops?|laptops?|tablets?|computers?)\b|\bmobile responsive(?:ness)?\b/i;
+
 /** Why a phrase can't be Confirmed for its topic, or undefined if it states something checkable. */
 function vagueFor(id: string, quote: string, clause: string): string | undefined {
   switch (id) {
     case "design":
       if (!HAS_STYLE.test(quote) && !LIKE.test(quote) && /\b(?:theme|template|figma)\b|\b(?:dark|light|white|black)\s+(?:mode|background)\b|\bblack and white\b|\b(?:blue|red|green|yellow|orange|pink|purple|black|white|grey|gray|gold|maroon|brown)\b|#[0-9a-f]{6}\b/i.test(quote)) return;
-      return LIKE.test(quote)
-        ? "Names an example, but not which parts to copy."
-        : "Style words mean different things to different people.";
+      if (LIKE.test(quote)) return "Names an example, but not which parts to copy.";
+      if (HAS_STYLE.test(quote)) return "Style words mean different things to different people.";
+      return OWN_DESIGN.test(quote) ? "Points to a design you may not have seen. Ask for it before you quote." : "Does not say how it should look.";
     case "pages":
       if (APPROX.test(clause)) return "The number is approximate.";
       if (pageCount(quote) !== undefined) return;
@@ -122,10 +126,15 @@ const isMaterialDate = (quote: string, sentence: string) => {
 const isOtherDate = (quote: string, sentence: string) =>
   HAS_DATE.test(quote) && (!DUE.test(sentence) || isOccasion(quote, sentence) || isMaterialDate(quote, sentence) || /\b(?:suppl|send|provid|giv|writ)\w*\b.*\b(?:copy|text|captions?|content|photos?|images?|descriptions?)\b/i.test(sentence));
 
+/** What the client wants to know about the freelancer: skills, past work, a proposal. None of it describes the site. */
+const ABOUT_US = /^\W*(?:expertise in|(?:relevant |previous |prior |solid |proven )*experience (?:in|with|of|building|creating)|proficien\w+ (?:in|with)|familiarity with|(?:strong|solid|good|deep|excellent) (?:understanding|knowledge|grasp|command|[a-z]+ skills)|knowledge of|proven (?:experience|track record)|examples? of (?:your|previous|past|similar|relevant|\w+ (?:sites|websites|migrations|projects|work))|(?:your|relevant|your relevant) portfolio|your (?:relevant|proposed|estimated|approach|experience|timeline|rates?|availability)|(?:two or three |a few |some )?links? to (?:similar|past|previous|your)|how you (?:would|will|handle)|which [\w ]{2,40} you would use)\b|\b(?:please|pls|kindly)\b[^.!?\n]{0,30}(?:\b(?:share|send|include|provide|attach|show)\b[^.!?\n]{0,30}\b(?:your|relevant|previous|prior|past|similar)\b[^.!?\n]{0,30}\b(?:portfolio|cv|resume|examples?|samples?|experience|proposal|work|projects?)|\b(?:share|send)\b[^.!?\n]{0,20}\b(?:portfolio|cv|resume))\b/i;
+/** A person, not a feature: "skilled Shopify Partner developer". */
+const A_PERSON = /^(?:an? |the )?(?:[\w-]+ ){0,5}(?:developers?|designers?|experts?|freelancers?|specialists?|coders?|programmers?)$/i;
+
 /** Nothing but a masked phone number or address, and words like "call me on". */
 const onlyContact = (quote: string) =>
   /#{4}/.test(quote) &&
-  (/^\W*(?:please\s+|pls\s+|you can\s+|just\s+)*(?:call|write|e-?mail|mail|contact|reach|text|message|whats ?app|ping|ring|dm)\b(?!.*\b(?:form|orders?|button|link|page|leads?|enquir\w+|submissions?)\b)/i.test(quote) ||
+  (/\bgive (?:me|us) a (?:call|ring|shout)\b|\b(?:my|our)\s+(?:\w+\s+){0,2}(?:number|e-?mail|phone|mobile|whats ?app)(?:\s+(?:number|address|contact|no|id))?\s*(?:is|:)/i.test(quote) || /^\W*(?:please\s+|pls\s+|you can\s+|just\s+)*(?:call|write|e-?mail|mail|contact|reach|text|message|whats ?app|ping|ring|dm)\b(?!.*\b(?:form|orders?|button|link|page|leads?|enquir\w+|submissions?)\b)/i.test(quote) ||
   !/\p{L}/u.test(quote.replace(/\b(?:please|call|ring|contact|reach|text|message|e-?mail|mail|write|whats ?app|phone|mobile|number|no|id|details?|me|us|him|her|my|our|the|is|on|at|to|or|and|for|by|karo|kare|par)\b/gi, "")));
 
 /** Topics where plain code can test the words, so the model's own view of vagueness is not needed. */
@@ -192,6 +201,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     .filter(({ c, at }) => at === undefined || !isBuildOrder(c, sentenceAround(message, at))).map(({ at }) => at);
   const instructions = sentences(message).filter((s) => INSTRUCTION.test(s.text) || spotted.some((at) => at !== undefined && at >= s.start && at < s.start + s.text.length));
   for (const s of instructions) {
+    if (ABOUT_US.test(s.text) && !INSTRUCTION.test(s.text)) continue;
     items.push({
       id: `i${s.start}`, topic: "other", label: "unclear", quote: s.text, start: s.start, end: s.start + s.text.length,
       reason: "This reads as an instruction to the tool. It was not followed.", ignored: true, fromRules: true,
@@ -211,6 +221,12 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     if (c.source === "ai" && (c.topic === "budget" || c.topic === "deadline" || TO_US.test(c.quote)) && ASKS_US.test(c.quote) && !NOT_JUST_ASKING.test(c.quote)) continue;
     if (c.source === "ai" && (c.topic === "other_feature" || c.topic === "other") && (NO_SITE.test(c.quote) || CHATTER.test(c.quote))) continue;
     if (c.topic === "deadline" && /^\W*quick(?:ly)?\W*$/i.test(c.quote) && /\bquick\s+(?:one|question|fix|job|call|chat|note|update|help|check|quote)\b/i.test(message)) continue;
+    if (c.source === "ai" && at0 !== undefined && ABOUT_US.test(sentenceAround(message, at0)) && !HAS_DATE.test(c.quote) && !HAS_MONEY.test(c.quote)) continue;
+    if ((c.topic === "other_feature" || c.topic === "other" || c.topic === "business") && A_PERSON.test(c.quote.trim())) continue;
+    if (c.topic === "business" && c.source === "ai" && /\b(?:i|we)\s+(?:(?:really|just|only|simply)\s+)*(?:need|want)\s+(?:someone|somebody|an? (?:[\w-]+ ){0,3}(?:person|developer|designer|coder))\b/i.test(c.quote) && !/\bfor (?:my|our)\b/i.test(c.quote)) continue;
+    if (c.topic === "deadline" && /\blong[- ]term\b/i.test(c.quote) && !HAS_DATE.test(c.quote)) continue;
+    if (c.topic === "design" && /\bdesigners?\b/i.test(c.quote) && !HAS_STYLE.test(c.quote) && !LIKE.test(c.quote)) continue;
+    if (c.topic === "design" && ALL_SCREENS.test(c.quote) && !HAS_STYLE.test(c.quote)) c = { ...c, topic: "other", kind: "fact" };
     if (c.topic === "booking" && /\brsvp\b/i.test(c.quote)) c = { ...c, topic: "contact_form", kind: "fact" };
     // "We sell mulch for $40 a yard" is what the client does, not a request for online orders.
     if ((c.topic === "ordering" || c.topic === "booking") && HAS_MONEY.test(c.quote)) c = { ...c, topic: "other", kind: "fact" };
@@ -237,7 +253,9 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     const before = message.slice(span.start, at.start);
     const canExclude = topic(c.topic).isFeature || CAN_EXCLUDE.has(c.topic);
     const negated = (NEGATED_BEFORE.test(before) && !NOT_A_NO.test(before) && !/\bnot (?:just|only|sure|yet)\b/i.test(before)) || STARTS_WITH_NO.test(quote) || NEGATED_AFTER.test(message.slice(at.end, span.end));
-    const excluded = canExclude && at.exact && (negated || (c.kind === "exclusion" && NEGATION.test(quote) && !/\b(?:have|has|got)\b/i.test(quote))) && !/\b(?:don['’]?t|do not|doesn['’]?t) have\b/i.test(before) && !HEDGE.test(message.slice(span.start, span.end));
+    // "No server, accounts or database yet" says what is not there, not what is not wanted.
+    const notYet = /^\W*no\b[^.!?\n]*\byet\b/i.test(message.slice(span.start, span.end));
+    const excluded = canExclude && at.exact && !notYet && (negated || (c.kind === "exclusion" && NEGATION.test(quote) && !/\b(?:have|has|got)\b/i.test(quote))) && !/\b(?:don['’]?t|do not|doesn['’]?t) have\b/i.test(before) && !HEDGE.test(message.slice(span.start, span.end));
 
     const clause = message.slice(span.start, span.end);
     // "Rs 450 per shirt" is what the client charges. Work is paid by the hour, day, month or page.
@@ -266,7 +284,10 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     i.label = "unclear";
     i.reason = "The client changes this straight after.";
   }
-  kept = kept.filter((i) => !isComment(i, kept));
+  kept = kept.filter((i) => !isComment(i, kept)).sort((a, b) => a.start - b.start);
+  // A long post says "SEO" six times. Once is enough.
+  const twin = (a: Item, b: Item) => a.topic === b.topic && a.label === b.label && !a.excluded === !b.excluded && !a.ignored === !b.ignored && a.quote.toLowerCase() === b.quote.toLowerCase();
+  kept = kept.filter((i, n) => i.against || !kept.slice(0, n).some((k) => twin(k, i)));
   return { items: kept.sort((a, b) => a.start - b.start || a.end - b.end).map(({ fromRules: _, ...i }) => i), dropped };
 }
 

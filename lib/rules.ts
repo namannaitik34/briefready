@@ -14,7 +14,7 @@ interface Rule {
   needs?: RegExp;
 }
 
-const LANG = "hindi|english|marathi|tamil|telugu|kannada|bengali|bangla|gujarati|punjabi|malayalam|urdu|odia|french|spanish|german|arabic";
+const LANG = "hindi|english|marathi|tamil|telugu|kannada|bengali|bangla|gujarati|punjabi|malayalam|urdu|odia|nepali|french|spanish|german|arabic|italian|polish(?! (?:it|the|up|off|this|my|our)\\b)|portuguese|dutch|romanian|russian|ukrainian|turkish|greek|czech|hungarian|swedish|danish|norwegian|finnish|chinese|mandarin|cantonese|japanese|korean|vietnamese|thai|indonesian|malay|tagalog|hebrew|persian|swahili|welsh";
 const PAGE = "work|projects|shop|home(?:page)?|about(?: us)?|services|contact(?: us)?|gallery|products|menu|blog|faqs?|testimonials|team|pricing|portfolio|courses|events";
 const WHO = "(?:i|we|you|my \\w+|our \\w+|the client)";
 const GIVE = "(?:write|writes|send|sends|provide|provides|give|share|supply|have|has|upload|take|bring|do|handle)";
@@ -72,7 +72,7 @@ const RULES: Rule[] = [
   { topic: "budget", kind: "vague", re: /\b(?:(?:my |our |the )?budget\s+(?:is\s+)?(?:a bit |very |quite )?(?:flexible|kam|not an issue|low|tight|small|open|not fixed|limited|no issue)|(?:flexible|low|small|tight|limited)\s+budget|reasonable (?:price|rate|cost)|(?<!\b(?:too|you were|you are|you're) )cheap(?:est)?|affordable|best price|good price|kam budget)\b/gi },
 
   // Purpose
-  { topic: "business", kind: "fact", re: /\bfor\s+(?:my|our|an?|the)\s+(?!(?:new\s+)?(?:web ?)?(?:site|website|page|app|price|time)\b)(?:(?!(?:with|that|which|where|so|and|to|who|by|please)\b)[\w’'&-]+)(?:\s+(?!(?:with|that|which|where|so|and|to|who|by|please|asap|urgent(?:ly)?|how|budget)\b)[\w’'&-]+){0,5}/gi, needs: /\b(?:site|website|page|store|shop|app|portal)\b/i },
+  { topic: "business", kind: "fact", re: /(?<!\b(?:looking|searching|search|hunting|asking|waiting|hoping)\s)\bfor\s+(?:my|our|an?|the)\s+(?!(?:new\s+)?(?:web ?)?(?:site|website|page|app|price|time)\b)(?:(?!(?:with|that|which|where|so|and|to|who|by|please)\b)[\w’'&-]+)(?:\s+(?!(?:with|that|which|where|so|and|to|who|by|please|asap|urgent(?:ly)?|how|budget|must|should|can|could|will|needs?|has|have|is|are|using)\b)(?:(?:[A-Z]\.){2,}|[\w’'&-]+)){0,5}/gi, needs: /\b(?:site|website|page|store|shop|app|portal)\b/i },
 ];
 
 export function findByRules(text: string): Candidate[] {
