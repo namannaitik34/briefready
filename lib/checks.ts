@@ -2,7 +2,7 @@ import type { Candidate, Item } from "./types";
 import { sentenceAround, sentences } from "./rules";
 import { clauseAt, locate } from "./text";
 import { isTopic, topic } from "./topics";
-import { ABOUT_BRIEF, APPROVAL, APPROX, ASKS_US, BARE_BUDGET, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MEASURE, MONEY, MONTH, NUMWORD, OFFER, NOT_JUST_ASKING, PAST_WORK, PAY_TERMS, PLATFORM, RATE, RATE_TOTAL, SAID, SEO, STYLE, THEIR_PRICE, toNumber } from "./words";
+import { SITE_ORDER, ABOUT_BRIEF, APPROVAL, APPROX, ASKS_US, BARE_BUDGET, BUILD_ORDER, DATE, DUE, HEDGE, INSTRUCTION, MEASURE, MONEY, MONTH, NUMWORD, OFFER, NOT_JUST_ASKING, PAST_WORK, PAY_TERMS, PLATFORM, RATE, RATE_TOTAL, SAID, SEO, STYLE, THEIR_PRICE, toNumber } from "./words";
 
 const has = (src: string) => new RegExp(src, "i");
 const HAS_DATE = has(`\\b${DATE}`);
@@ -11,6 +11,17 @@ const HAS_MONEY = has(`${MONEY}|\\d{1,3}(?:,\\d{2,3})+|${BARE_BUDGET.source}`);
 const NO_SITE = /\b(?:don['’]?t|do not|not|no)\b[^.!?]{0,30}\b(?:web ?site|site)\b/i;
 const TO_US = /\b(?:you|your|please|pls|tell|let (?:me|us) know|send|share)\b|\?/i;
 const CHATTER = /\b(?:everything|nothing|all) else\b|\b(?:saw|seen|love[d]?|liked?|like|found) your\b|\byou(?:['’]re| are| were)? (?:the best|good|great|recommended|cheap)\b|\bcan we (?:talk|chat|call|meet)\b/i;
+const REST_OF_RANGE = has(`^\\s?(?:to|-|–|—)\\s?${MONEY}`);
+const START_OF_RANGE = has(`${MONEY}\\s?(?:to|-|–|—)\\s?$`);
+/** What a sentence about approval or acceptance talks about. */
+const FINISH_LINE = /\b(?:approv\w*|sign(?:s|ed)?[ -]?off|final|decid\w*|decision|accept\w*|check\w*|test\w*|work(?:s|ing)?|complet\w*|finish\w*|done|live|deliver\w*|review\w*|function\w*|happy|satisf\w*|own\w*|say)\b/i;
+/** "Loads quickly", "find things quickly": how the site feels, not when it is due. */
+const QUICK_USE = /\b(?:load\w*|find\w*|understand\w*|brows\w*|navigat\w*|access\w*|search\w*|updat\w*|upload\w*|edit\w*|see|view\w*|order(?:ing)?|enquir\w*|respon\w*)\b[^.!?\n]{0,40}\bquick(?:ly)?\b|\bquick(?:ly)?\b[ -](?:load\w*|find\w*|understand\w*|brows\w*|access\w*|search\w*|enquir\w*|links?|view|order)\b/i;
+/** "Accounts, payments and an app are not required at this stage" */
+const LIST_NOT_NEEDED = /^(?:(?!\b(?:but|however|is|are|must|should|needs?|wants?|which|that|because|if)\b)[^.!?;\n]){0,120}\b(?:is|are)\s+not\s+(?:needed|required|wanted|necessary)\b/i;
+/** "Without relying on a paid QR code service": the code is wanted, the service is not. */
+const NOT_BY = /\bwithout\s+(?:relying|needing|using|paying|depending|having)\b[^.!?\n]*$/i;
+
 /** Somebody named, or anybody who "will supply" or "is writing" something. */
 const SUPPLIES = "(?:writ|suppl|send|provid|giv|shar|tak|click|mak|handl|approv|sign|decid|translat|upload|edit|updat)";
 const HAS_PERSON = new RegExp(`\\b(?:i|we|you|my|our|the client|(?:mr|mrs|ms|dr)\\.?\\s+\\w+)\\b|^[\\w’' ]+?\\s(?:will|must|should|to|is|are)\\s(?:going to\\s|to\\s)?${SUPPLIES}|^[\\w’']+\\s${SUPPLIES}`, "i");
@@ -44,6 +55,8 @@ const HOSTED = /\b(?:host\w*|domain|server)\b/i;
 /** How many pages a quote states, if it states one number. */
 export function pageCount(quote: string): number | undefined {
   if (/\blanding page\b/i.test(quote)) return 1;
+  const own = [...quote.matchAll(new RegExp(`(?<!(?:\\bto|\\bor|-|–)\\s?)\\b(\\d{1,3}|${NUMWORD})[ -]pages?\\b`, "gi"))];
+  if (own.length === 1 && !/\b(?:or|maybe|perhaps)\b/i.test(quote)) return toNumber(own[0][1]);
   const nums = [...quote.replace(/\b(?:the|a|new|old|fresh|better|good|proper|this|that|each|last) one\b/gi, "").matchAll(new RegExp(`\\b(\\d{1,3}|single|${NUMWORD})\\b`, "gi"))].map((m) => toNumber(m[1]));
   if (nums.length === 1) return nums[0];
   if (nums.length === 0) {
@@ -191,7 +204,7 @@ function takenBack(id: string, after: string): boolean {
 
 /** The AI sometimes files a plain request for a feature as an instruction. Anything that touches the brief itself stays set aside. */
 const isBuildOrder = (c: Candidate, sentence: string) =>
-  isTopic(c.topic) && !!topic(c.topic).isFeature && BUILD_ORDER.test(sentence) && !ABOUT_BRIEF.test(sentence);
+  !ABOUT_BRIEF.test(sentence) && ((isTopic(c.topic) && !!topic(c.topic).isFeature && BUILD_ORDER.test(sentence)) || SITE_ORDER.test(sentence));
 
 /**
  * Turns proposed phrases into labelled items. The caller may be an AI model or
@@ -217,7 +230,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
   for (const given of candidates) {
     const raw = onlyTheNo(given);
     let c = isTopic(raw.topic) && raw.topic !== "features" ? raw : { ...raw, topic: "other" };
-    if (c.kind === "exclusion" && NOT_ONLY.test(given.quote)) c = { ...c, quote: given.quote, kind: "fact" };
+    if (c.kind === "exclusion" && (NOT_ONLY.test(given.quote) || /^.{12,}\bwithout\s+(?:relying|needing|using|paying|depending|having)\b/i.test(given.quote))) c = { ...c, quote: given.quote, kind: "fact" };
     if (MAY_BE_SEO.has(c.topic) && IS_SEO.test(c.quote)) c = { ...c, topic: "seo" };
     if (c.topic === "pages" && !COUNTS_PAGES.test(c.quote) && !listsPages(c.quote)) c = { ...c, topic: "other_feature" };
     const at0 = c.start ?? locate(message, c.quote)?.start;
@@ -236,6 +249,8 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     if (c.topic === "deadline" && /\blong[- ]term\b/i.test(c.quote) && !HAS_DATE.test(c.quote)) continue;
     if (c.topic === "design" && /\bdesigners?\b/i.test(c.quote) && !HAS_STYLE.test(c.quote) && !LIKE.test(c.quote)) continue;
     if (c.topic === "design" && ALL_SCREENS.test(c.quote) && !HAS_STYLE.test(c.quote)) c = { ...c, topic: "other", kind: "fact" };
+    if (c.topic === "approver" && c.source === "ai" && !FINISH_LINE.test(c.quote)) c = { ...c, topic: "other" };
+    if (c.topic === "deadline" && /^\W*quick(?:ly)?\W*$/i.test(c.quote) && at0 !== undefined && QUICK_USE.test(message.slice(Math.max(0, at0 - 50), at0 + 30))) continue;
     if (c.topic === "booking" && /\brsvp\b/i.test(c.quote)) c = { ...c, topic: "contact_form", kind: "fact" };
     // "We sell mulch for $40 a yard" is what the client does, not a request for online orders.
     if ((c.topic === "ordering" || c.topic === "booking") && HAS_MONEY.test(c.quote)) c = { ...c, topic: "other", kind: "fact" };
@@ -247,6 +262,12 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     // "$40" in "$40/hr, max 30 hours" means nothing without the rest.
     const rate = at && c.topic === "budget" && rates.find((r) => r.start < at!.end && r.end > at!.start);
     while (at && at.end > at.start + 1 && /[\s,;:.]/.test(message[at.end - 1])) at = { ...at, end: at.end - 1 };
+    // "Budget: $200–$500": never keep only one end of a range.
+    if (at && c.topic === "budget") {
+      const to = message.slice(at.end).match(REST_OF_RANGE)?.[0].length ?? 0;
+      const from = message.slice(0, at.start).match(START_OF_RANGE)?.[0].length ?? 0;
+      at = { ...at, start: at.start - from, end: at.end + to };
+    }
     if (at && rate) at = { ...at, start: Math.min(at.start, rate.start), end: Math.max(at.end, rate.end) };
     if (!at) {
       dropped++;
@@ -261,10 +282,10 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     const span = clauseAt(message, at.start, at.end);
     const before = message.slice(span.start, at.start);
     const canExclude = topic(c.topic).isFeature || CAN_EXCLUDE.has(c.topic);
-    const negated = (NEGATED_BEFORE.test(before) && !NOT_A_NO.test(before) && !/\bnot (?:just|only|sure|yet)\b/i.test(before)) || STARTS_WITH_NO.test(quote) || NEGATED_AFTER.test(message.slice(at.end, span.end));
+    const negated = (NEGATED_BEFORE.test(before) && !NOT_A_NO.test(before) && !/\bnot (?:just|only|sure|yet)\b/i.test(before)) || STARTS_WITH_NO.test(quote) || NEGATED_AFTER.test(message.slice(at.end, span.end)) || LIST_NOT_NEEDED.test(message.slice(at.end));
     // "No server, accounts or database yet" says what is not there, not what is not wanted.
     const notYet = /^\W*no\b[^.!?\n]*\byet\b/i.test(message.slice(span.start, span.end));
-    const excluded = canExclude && at.exact && !notYet && (negated || (c.kind === "exclusion" && NEGATION.test(quote) && !/\b(?:have|has|got)\b/i.test(quote))) && !/\b(?:don['’]?t|do not|doesn['’]?t) have\b/i.test(before) && !HEDGE.test(message.slice(span.start, span.end));
+    const excluded = canExclude && at.exact && !notYet && !NOT_BY.test(before) && (negated || (c.kind === "exclusion" && NEGATION.test(quote) && !/\b(?:have|has|got)\b/i.test(quote))) && !/\b(?:don['’]?t|do not|doesn['’]?t) have\b/i.test(before) && !HEDGE.test(message.slice(span.start, span.end));
 
     const clause = message.slice(span.start, span.end);
     // "Rs 450 per shirt" is what the client charges. Work is paid by the hour, day, month or page.
@@ -349,12 +370,19 @@ function flagConflicts(items: Item[], message: string) {
       }
     }
   }
+  // "Option 1: £150 budget … Option 2: budget £100": two offers, so neither is the budget yet.
+  const offers = items.filter((i) => i.topic === "budget" && !i.ignored && HAS_MONEY.test(i.quote));
+  for (const i of offers.filter((x) => x.label === "confirmed")) {
+    const other = offers.find((x) => x.label === "unclear" && !x.against && value.budget(x.quote) !== value.budget(i.quote) && /\bbudget\b/i.test(sentenceAround(message, x.start)));
+    if (other) Object.assign(i, { label: "unclear", reason: `The message also says “${other.quote}”.`, against: other.quote });
+  }
   // "No online payment" and later "Stripe must work": the client has to choose. "No PayPal, only Stripe" is not a conflict.
   for (const [id, any] of Object.entries(WHOLE_FEATURE)) {
     const no = items.find((i) => i.topic === id && i.excluded && any.test(i.quote));
     // "No blog, we tried that": a remark in the same sentence does not bring it back.
     if (no) for (const i of items.filter((x) => x.topic === id && x !== no && !x.excluded && !x.ignored && !(x as { fromRules?: boolean }).fromRules && sameSentence(message, x, no) && !any.test(x.quote))) items.splice(items.indexOf(i), 1);
-    const yes = no && items.find((i) => i.topic === id && !i.excluded && i.label === "confirmed" && (!sameSentence(message, i, no) || RETRACTED.test(message.slice(i.end, no.start))));
+    // Editing the site yourself needs no customer accounts.
+    const yes = no && items.find((i) => i.topic === id && !i.excluded && !(id === "login" && /\b(?:customer|user|member|client)s?\b/i.test(no.quote) && /\b(?:updat|edit|manag|chang|admin)\w*/i.test(i.quote)) && i.label === "confirmed" && (!sameSentence(message, i, no) || RETRACTED.test(message.slice(i.end, no.start))));
     if (!no || !yes) continue;
     for (const i of items.filter((x) => x.topic === id && x.label === "confirmed")) {
       i.reason = i.excluded ? `Ruled out here, but the message also asks for “${yes.quote}”.` : `Asked for here, but the message also rules out “${no.quote}”.`;

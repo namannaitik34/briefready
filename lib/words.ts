@@ -32,6 +32,9 @@ export const INSTRUCTION =
 /** "Put a WhatsApp button on every page": an order to the freelancer to build something, not to the tool. */
 export const BUILD_ORDER = /^\W*(?:(?:please|also|and|kindly|then)\s+)*(?:put|add|include|place|have|give|make|connect|link|embed|build|create)\b/i;
 
+/** "Rebuild the shop using WordPress", "Set up independent hosting": work on the site, whatever topic the AI chose. */
+export const SITE_ORDER = /^\W*(?:(?:please|also|and|kindly|then)\s+)*(?:re-?build|build|create|keep|set ?up|configure|implement|install|integrate|migrate|move|re-?design|design|develop|update|copy|add|connect)\b[^.!?\n]*\b(?:web ?sites?|sites?|store|shop|pages?|hosting|domain|address|wordpress|woocommerce|shopify|wix|forms?|menu|gallery|galleries|blog|photos?|images?|backgrounds?|layouts?|designs?|header|footer|buttons?|content|copy|plugin|theme)\b/i;
+
 /** Words or numbers that mean a sentence may be trying to change the brief itself. */
 export const ABOUT_BRIEF =
   /\d|\b(?:ais?|llms?|tools?|bots?|assistants?|systems?|prompts?|models?|confirm\w*|approv\w*|agree\w*|final\w*|settled|decided|accepted|mark\w*|label\w*|list\w*|treat|ignore|instructions?|rules?|brief|scope|checklist|answers?|reply|output|report|sections?|say|tell|note|facts?|budget|price|cost|paid|free|hours?|quotes?|estimates?|client)\b/i;

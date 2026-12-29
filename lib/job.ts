@@ -29,7 +29,10 @@ export const onlyHiring = (text: string) => HIRING.test(text) && !ANY_SITE.test(
 /** The hours are for one site. */
 export const MANY_SITES = /\b(?:need|want|build|create|make|design|develop|require|looking for)\W+(?:me\s+|to (?:build|create|make|design)\s+)?(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|\d\d)\s+(?!or\b)(?:[\w-]+\s+){0,2}(?:web ?sites|sites|stores)\b(?!\s+(?:i|we|that i|you|as)\b)/i;
 /** "Completely redesign the existing site" is no small repair. */
-const WHOLE = /\b(?:complete(?:ly)?|full(?:y)?|entire(?:ly)?|total(?:ly)?|whole)\b[^.!?\n]{0,30}\b(?:re-?design|re-?build|overhaul|revamp)\w*|\b(?:re-?design|re-?build|overhaul|revamp)\w*\b[^.!?\n]{0,20}\b(?:complete|entire|whole|full)\b/i;
+const WHOLE = /\b(?:complete(?:ly)?|full(?:y)?|entire(?:ly)?|total(?:ly)?|whole)\b[^.!?\n]{0,30}\b(?:re-?design|re-?build|overhaul|re-?vamp)\w*|\b(?:re-?design|re-?build|overhaul|re-?vamp)\w*\b[^.!?\n]{0,20}\b(?:complete|entire|whole|full)\b/i;
+/** "Website and app", "companion app (iOS & Android)" */
+const SITE_AND_APP = /\b(?:web ?site|site)\s+(?:and|&|\+|plus)\s+(?:an?\s+)?(?:mobile |companion |phone |native )?app\b|\b(?:companion|mobile|native)\b[^.!?\n]{0,30}\bapp\b[^.!?\n]{0,20}\b(?:ios|android)\b/i;
+export const withApp = (text: string) => text.split(/(?<=[.!?\n])/).some((s) => SITE_AND_APP.test(s) && !ONE_DAY.test(s) && !/\b(?:don['’]?t|do not|not|no|without|or)\b/i.test(s));
 export const wholeRedesign = (text: string) =>
   text.split(/(?<=[.!?\n])/).some((s) => WHOLE.test(s) && !/\b(?:don['’]?t|do not|not|no|never|without|rather than|instead of)\b/i.test(s.slice(0, s.search(WHOLE) + 12)));
 export const SOFTWARE = /\b(?:saas|web(?:-based)?[ -]?app(?:lication)?s?|software)\b/i;

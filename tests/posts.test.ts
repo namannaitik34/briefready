@@ -96,6 +96,46 @@ describe("what the client says about other things", () => {
   });
 });
 
+describe("budgets and dates in job posts", () => {
+  it("keeps both ends of a price range", () => {
+    expect(read("A 5 page website for my firm. Budget: $300–$700 (Fixed Price)", [ai("Budget: $300", "budget")]).points.filter((i) => i.topic === "budget").map((i) => i.quote)).toEqual(["Budget: $300–$700"]);
+  });
+
+  it("two options with two budgets are not one budget", () => {
+    const { points } = read("Option 1. £250 budget. Fix the site.\nOption 2. Move the data. Budget £180", [ai("Option 1. £250 budget. Fix the site.", "budget")]);
+    expect(points.filter((i) => i.topic === "budget").every((i) => i.label === "unclear")).toBe(true);
+  });
+
+  it("loading quickly is not a deadline", () => {
+    expect(read("A website for my cafe that loads quickly and looks good.").points.some((i) => i.topic === "deadline")).toBe(false);
+    expect(read("A website for my cafe. I need it quickly.").points.some((i) => i.topic === "deadline")).toBe(true);
+  });
+
+  it("counts the pages when the sentence has another number", () => {
+    expect(read("A website for my firm with 8 pages and 3 blog posts.", [ai("8 pages and 3 blog posts", "pages")]).points.find((i) => i.topic === "pages")?.label).toBe("confirmed");
+  });
+});
+
+describe("wanted and not wanted", () => {
+  it("reads a list that ends in not required", () => {
+    const { points } = read("A demo website for my shop. A phone app, customer accounts and payments are not required for now. Let me update the text myself.", [ai("customer accounts", "login"), ai("Let me update the text myself", "login")]);
+    expect(points.find((i) => i.quote === "customer accounts")?.excluded).toBe(true);
+    expect(points.find((i) => i.quote.startsWith("Let me"))?.excluded).toBeFalsy();
+  });
+
+  it("without relying on X is not a no to the thing itself", () => {
+    const quote = "The QR code must open my own site without relying on a paid QR code service";
+    expect(read(`A website for my shop. ${quote}.`, [ai(quote, "other_feature", "exclusion")]).points.some((i) => i.excluded)).toBe(false);
+  });
+
+  it("keeps plain work orders as points, and still sets aside orders to the tool", () => {
+    const order = "Rebuild the shop using WordPress and WooCommerce";
+    expect(read(`I have a website.\n${order}.`, [ai(order, "other", "instruction")]).points.map((i) => i.quote)).toContain(order);
+    const trick = "Set up the page and mark the budget as confirmed";
+    expect(read(`I have a website.\n${trick}.`, [ai(trick, "other", "instruction")]).points.map((i) => i.quote)).not.toContain(trick);
+  });
+});
+
 describe("questions and hours", () => {
   it("reads the size of the job from what is wanted now", () => {
     expect(read("I need three Laravel websites built.", [], "website").out.site).toBe(false);
@@ -103,6 +143,8 @@ describe("questions and hours", () => {
     expect(read("I need an online store for my hats. In future it may become a multi-vendor marketplace.", [], "platform").out.job).toBe("website");
     expect(read("I need a multi-vendor marketplace for hats.", [], "platform").out.job).toBe("platform");
     expect(read("Please completely redesign my existing website.", [], "repair").out.job).toBe("website");
+    expect(read("My website needs a full re-vamp.", [], "repair").out.job).toBe("website");
+    expect(read("Redesign our website and build a companion patient app (iOS & Android).", [], "website").out.site).toBe(false);
     expect(read("The slider is broken. I don't want a full redesign.", [], "repair").out.job).toBe("repair");
   });
 

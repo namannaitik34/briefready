@@ -1,6 +1,6 @@
 import type { Candidate, Item, Job, Review } from "./types";
 import { settle } from "./checks";
-import { BIG_NAME, jobOf, MANY_SITES, onlyHiring, onlyLaterPlatform, OWN_WEB_APP, SOFTWARE, wholeRedesign } from "./job";
+import { BIG_NAME, jobOf, MANY_SITES, onlyHiring, onlyLaterPlatform, OWN_WEB_APP, SOFTWARE, wholeRedesign, withApp } from "./job";
 import { mask } from "./mask";
 import { findByRules } from "./rules";
 
@@ -13,7 +13,7 @@ function kindOf(text: string, items: Item[], ai?: Job): Job {
   if (ai === "repair") return !wholeRedesign(text) ? ai : SOFTWARE.test(text) ? "app" : "website";
   if (ai === "platform") return onlyLaterPlatform(text) ? "website" : ai;
   if (ai === "other") return ai;
-  if (OWN_WEB_APP.test(text)) return "app";
+  if (OWN_WEB_APP.test(text) || (ai === "website" && withApp(text))) return "app";
   // A new web app is still a site, whatever it is called.
   if (ai === "app") return /\bweb[ -]?app/i.test(text) ? "website" : ai;
   // "A web page like Airbnb but for boats": too big for website hours, even if the AI calls it a website.
