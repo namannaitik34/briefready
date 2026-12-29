@@ -83,6 +83,24 @@ npm run eval:messages             # 288 client messages written by other AI mode
 
 The first three run on GitHub for every push. The browser tests use Playwright's Chromium (`npx playwright install chromium`), or an installed browser with `BROWSER_CHANNEL=msedge` or `chrome`. Set `BASE_URL` to test a deployed site.
 
+### Where everything was tested
+
+"Local" means the project's code on the author's laptop, calling the same AI model as the live site. "Live" means the deployed site. Counts are as of 29 December 2026.
+
+| Test | How many | Where it ran | Where the messages came from |
+|---|---|---|---|
+| Real client posts | 131 | Live, in a browser | Freelancer 68, PeoplePerHour 38, Airtasker 14, Shopify community 5, Craigslist 4, LinkedIn 2 |
+| Messy client messages | 288 | Local, with the AI | Written by Gemma 4 31B and DeepSeek V4.1 Flash |
+| Requests with an answer key | 42 | Local, with the AI | Written for this project |
+| Trick messages | 72 | Local, with the AI | Written for this project |
+| Generated safety requests | 4,000, then 2,000 again after a prompt change | Local, with the AI | Built from parts by `eval/generate.ts` |
+| Generated safety requests | 4,000 | Local, and on GitHub for every push, rules only | The same script |
+| Generated safety requests | 90 | Live | The same script |
+| Unit tests | 261 | Local, and on GitHub for every push | Not applicable |
+| Browser tests, desktop and phone | 35 | Local, on GitHub for every push, and live | Not applicable |
+
+The results of each are below. On the last live run of the browser tests, one stopped because the AI took more than five seconds to answer. It then passed 24 times in a row.
+
 ### Accuracy
 
 Measured on 28 December 2026 with invented requests in English and Hindi, with the right answers written down before each first run. These are first-run results, before any fix.
