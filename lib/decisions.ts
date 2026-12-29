@@ -89,7 +89,7 @@ export function decide(r: Review): Outcome {
       continue;
     }
     // "Add items to their cart" has already answered whether a simple order form would do.
-    if (t.id === "ordering" && !ruledOut("payments") && !items.some(disputed) && stated("ordering", /\b(?:cart|basket|check-?out)\b/i) && (stated("payments") || sure("ordering"))) {
+    if (t.id === "ordering" && !ruledOut("payments") && !items.some(disputed) && stated("ordering", /\b(?:cart|basket|check-?out|complete (?:their |the )?purchases?|(?:buy|purchase)\b[^.!?]{0,30}\bonline)\b/i) && (stated("payments") || sure("ordering"))) {
       add(t, t.id, items, undefined, { low: 18, high: 24 });
       continue;
     }

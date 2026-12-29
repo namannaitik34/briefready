@@ -11,7 +11,7 @@ const NO_HOURS: Record<Job, string> = {
   repair: "This reads like a small fix or change. The starter hours are for building a whole website, so look at the problem first and then quote.",
   platform: "This reads like a large platform with several kinds of users. The starter hours are for ordinary websites and would be far too low.",
   app: "This reads like a phone app. The starter hours are made for websites, so a number here would be a guess.",
-  other: "This does not read like a website project. The starter hours are made for websites, so a number here would be a guess.",
+  other: "This does not read like building one website. The starter hours are made for that, so a number here would be a guess.",
 };
 
 export function RangePanel({ outcome, first, change }: { outcome: Outcome; first: Hours; change: (f: (r: Review) => Review) => void }) {

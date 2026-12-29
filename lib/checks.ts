@@ -27,7 +27,7 @@ const ONLY_STYLE = has(`^(?:(?:a|an|very|really|super|thoda|bit|and|&|,|look|fee
 const STARTS_WITH_NO = /^(?:(?:i|we)\s+(?:really\s+)?(?=(?:don['’]?t|do not)\s+(?:want|need)))?(?:no|without|do not|don['’]?t|drop(?![ -]?(?:downs?|off|ship\w*|box))|remove|skip)\b/i;
 /** Says how many pages there are, or lists them. "Results page" and "12 speaker profiles" do not. */
 const COUNTS_PAGES = new RegExp(`\\bpages\\b|\\blanding page\\b|\\b(?:\\d{1,3}|single|${NUMWORD})[ -]?(?:web ?)?pager?\\b`, "i");
-const listsPages = (quote: string) => !/\d/.test(quote) && ((pageCount(quote) ?? 0) >= 3 || (quote.match(/\bpage\b/gi) ?? []).length >= 2);
+const listsPages = (quote: string) => !/\d/.test(quote) && !/\b(?:web ?sites|sites|stores)\b/i.test(quote) && ((pageCount(quote) ?? 0) >= 3 || (quote.match(/\bpage\b/gi) ?? []).length >= 2);
 const CAN_EXCLUDE = new Set(["photos", "brand", "hosting", "seo"]);
 const IS_SEO = has(`\\b${SEO}`);
 /** The AI has no topic for SEO, so it files it under one of these. */
@@ -49,7 +49,7 @@ export function pageCount(quote: string): number | undefined {
   if (nums.length === 0) {
     const named = quote.match(/\b(?!(?:the|a|an|one|web|each|every|this|that|same|new|per)\b)[a-z]+ page\b/gi) ?? [];
     if (named.length >= 2) return named.length;
-    const names = quote.split(/\s*(?:,|&|\/|\band\b)\s*/i).filter(Boolean);
+    const names = quote.split(/\s*(?:,|&|\/|\band\b|\n\s*[-•*])\s*/i).filter(Boolean);
     if (names.length >= 3) return names.length;
   }
   return undefined;
@@ -69,6 +69,7 @@ function vagueFor(id: string, quote: string, clause: string): string | undefined
       return OWN_DESIGN.test(quote) ? "Points to a design you may not have seen. Ask for it before you quote." : "Does not say how it should look.";
     case "pages":
       if (APPROX.test(clause)) return "The number is approximate.";
+      if (!/\d/.test(quote) && /\b(?:recommend\w*|suggest\w*|open to|up to you|your advice)\b/i.test(quote)) return "Leaves the pages to you.";
       if (pageCount(quote) !== undefined) return;
       return /\d|\bor\b|\bto\b/i.test(quote) ? "Gives more than one number." : "No number of pages.";
     case "deadline":
@@ -128,6 +129,9 @@ const isOtherDate = (quote: string, sentence: string) =>
 
 /** What the client wants to know about the freelancer: skills, past work, a proposal. None of it describes the site. */
 const ABOUT_US = /^\W*(?:expertise in|(?:relevant |previous |prior |solid |proven )*experience (?:in|with|of|building|creating)|proficien\w+ (?:in|with)|familiarity with|(?:strong|solid|good|deep|excellent) (?:understanding|knowledge|grasp|command|[a-z]+ skills)|knowledge of|proven (?:experience|track record)|examples? of (?:your|previous|past|similar|relevant|\w+ (?:sites|websites|migrations|projects|work))|(?:your|relevant|your relevant) portfolio|your (?:relevant|proposed|estimated|approach|experience|timeline|rates?|availability)|(?:two or three |a few |some )?links? to (?:similar|past|previous|your)|how you (?:would|will|handle)|which [\w ]{2,40} you would use)\b|\b(?:please|pls|kindly)\b[^.!?\n]{0,30}(?:\b(?:share|send|include|provide|attach|show)\b[^.!?\n]{0,30}\b(?:your|relevant|previous|prior|past|similar)\b[^.!?\n]{0,30}\b(?:portfolio|cv|resume|examples?|samples?|experience|proposal|work|projects?)|\b(?:share|send)\b[^.!?\n]{0,20}\b(?:portfolio|cv|resume))\b/i;
+/** "A developer with experience creating eCommerce websites": the shop belongs to somebody else. */
+const THEIR_SKILL = /\b(?:experience[d]?|expertise|skilled|proficient|background)\s+(?:in|with|of|at|building|creating|making|designing|developing)\b[^.!?;\n]*$/i;
+const NOT_ONLY = /\bnot (?:just|only|merely|simply)\b/i;
 /** A person, not a feature: "skilled Shopify Partner developer". */
 const A_PERSON = /^(?:an? |the )?(?:[\w-]+ ){0,5}(?:developers?|designers?|experts?|freelancers?|specialists?|coders?|programmers?)$/i;
 
@@ -157,6 +161,7 @@ function reasonAgainst(c: Candidate, message: string, start: number, end: number
   if (c.topic === "budget" && SAID.test(clause)) return "Somebody’s opinion, not an offer from the client.";
   if (c.topic === "budget" && !OFFER.test(sentence)) return "Gives an amount, but does not say it is the budget.";
   if (HEDGE.test(clause) || (HEDGE.test(opening) && /^(?:if|maybe|perhaps|ideally|hopefully|possibly|eventually|later|optionally|unless|shayad)\b/i.test(opening))) return "Said as a maybe, not as a decision.";
+  if (/\b(?:web ?site|site|page)\s+or\s+(?:an?\s+)?$/i.test(message.slice(Math.max(0, start - 24), start)) || /\b(?:web ?site|site)\s+or\s+(?:an?\s+)?(?:online\s+)?(?:store|shop)\b/i.test(quote)) return "The message leaves this open.";
   if (/^[\s,]*(?:or|maybe|perhaps|ideally|if)\b/i.test(after)) return "The message leaves this open.";
   if (/\?\s*$/.test(sentence) && /^(?:do|should|is it|would it|are)\b/i.test(sentence)) return "Asked as a question, not decided.";
   if (CODE_DECIDES.has(c.topic)) return;
@@ -212,6 +217,7 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
   for (const given of candidates) {
     const raw = onlyTheNo(given);
     let c = isTopic(raw.topic) && raw.topic !== "features" ? raw : { ...raw, topic: "other" };
+    if (c.kind === "exclusion" && NOT_ONLY.test(given.quote)) c = { ...c, quote: given.quote, kind: "fact" };
     if (MAY_BE_SEO.has(c.topic) && IS_SEO.test(c.quote)) c = { ...c, topic: "seo" };
     if (c.topic === "pages" && !COUNTS_PAGES.test(c.quote) && !listsPages(c.quote)) c = { ...c, topic: "other_feature" };
     const at0 = c.start ?? locate(message, c.quote)?.start;
@@ -221,7 +227,10 @@ export function settle(message: string, candidates: Candidate[]): { items: Item[
     if (c.source === "ai" && (c.topic === "budget" || c.topic === "deadline" || TO_US.test(c.quote)) && ASKS_US.test(c.quote) && !NOT_JUST_ASKING.test(c.quote)) continue;
     if (c.source === "ai" && (c.topic === "other_feature" || c.topic === "other") && (NO_SITE.test(c.quote) || CHATTER.test(c.quote))) continue;
     if (c.topic === "deadline" && /^\W*quick(?:ly)?\W*$/i.test(c.quote) && /\bquick\s+(?:one|question|fix|job|call|chat|note|update|help|check|quote)\b/i.test(message)) continue;
-    if (c.source === "ai" && at0 !== undefined && ABOUT_US.test(sentenceAround(message, at0)) && !HAS_DATE.test(c.quote) && !HAS_MONEY.test(c.quote)) continue;
+    if (at0 !== undefined && !HAS_DATE.test(c.quote) && !HAS_MONEY.test(c.quote)) {
+      const line = sentences(message).find((s) => at0 >= s.start && at0 < s.start + s.text.length);
+      if (line && (ABOUT_US.test(line.text) || THEIR_SKILL.test(line.text.slice(0, at0 - line.start)))) continue;
+    }
     if ((c.topic === "other_feature" || c.topic === "other" || c.topic === "business") && A_PERSON.test(c.quote.trim())) continue;
     if (c.topic === "business" && c.source === "ai" && /\b(?:i|we)\s+(?:(?:really|just|only|simply)\s+)*(?:need|want)\s+(?:someone|somebody|an? (?:[\w-]+ ){0,3}(?:person|developer|designer|coder))\b/i.test(c.quote) && !/\bfor (?:my|our)\b/i.test(c.quote)) continue;
     if (c.topic === "deadline" && /\blong[- ]term\b/i.test(c.quote) && !HAS_DATE.test(c.quote)) continue;

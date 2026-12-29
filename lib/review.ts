@@ -1,17 +1,25 @@
 import type { Candidate, Item, Job, Review } from "./types";
 import { settle } from "./checks";
-import { BIG_NAME, jobOf, onlyHiring, OWN_WEB_APP } from "./job";
+import { BIG_NAME, jobOf, MANY_SITES, onlyHiring, onlyLaterPlatform, OWN_WEB_APP, SOFTWARE, wholeRedesign } from "./job";
 import { mask } from "./mask";
 import { findByRules } from "./rules";
 
 export const MAX_LENGTH = 6000;
 export const MIN_LENGTH = 15;
 
-/** The AI reads the kind of job better than rules do. A web app is still a site, whatever it is called. */
-const kindOf = (text: string, items: Item[], ai?: Job): Job => (!ai ? jobOf(text, items) : ai !== "platform" && ai !== "other" && ai !== "repair" && OWN_WEB_APP.test(text) ? "app" : ai === "app" && /\bweb[ -]?app/i.test(text) ? "website"
+/** The AI reads the kind of job better than rules do, except where the words leave no doubt. */
+function kindOf(text: string, items: Item[], ai?: Job): Job {
+  if (!ai) return jobOf(text, items);
+  if (ai === "repair") return !wholeRedesign(text) ? ai : SOFTWARE.test(text) ? "app" : "website";
+  if (ai === "platform") return onlyLaterPlatform(text) ? "website" : ai;
+  if (ai === "other") return ai;
+  if (OWN_WEB_APP.test(text)) return "app";
+  // A new web app is still a site, whatever it is called.
+  if (ai === "app") return /\bweb[ -]?app/i.test(text) ? "website" : ai;
   // "A web page like Airbnb but for boats": too big for website hours, even if the AI calls it a website.
-  : ai === "website" && BIG_NAME.test(text) && jobOf(text, items) === "platform" ? "platform"
-  : ai === "website" && onlyHiring(text) ? "other" : ai);
+  if (BIG_NAME.test(text) && jobOf(text, items) === "platform") return "platform";
+  return onlyHiring(text) || MANY_SITES.test(text) ? "other" : ai;
+}
 
 /** Builds a review from a message, using the AI's proposals when there are any. */
 export function buildReview(message: string, fromAi: Candidate[] = [], job?: Job): { review: Review; dropped: number } {

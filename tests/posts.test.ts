@@ -71,7 +71,41 @@ describe("words that are easy to misread", () => {
   });
 });
 
+describe("what the client says about other things", () => {
+  it("does not take a shop out of the freelancer's experience, or a login out of a request for past work", () => {
+    const text = "I need a developer with experience creating eCommerce websites. The website is for my dance class. Please share your dashboard projects.";
+    const { points } = read(text, [ai("eCommerce", "ordering"), ai("dashboard", "login")]);
+    expect(points.some((i) => i.topic === "ordering" || i.topic === "login")).toBe(false);
+    expect(read("We need an eCommerce website.").points.some((i) => i.topic === "ordering")).toBe(true);
+  });
+
+  it("not only X is not a no to X", () => {
+    const quote = "This needs real coding, not only drag and drop";
+    expect(read(`A website for my farm. ${quote}.`, [ai(quote, "other_feature", "exclusion")]).points.some((i) => i.excluded)).toBe(false);
+  });
+
+  it("leaves open what the client leaves open", () => {
+    const { points } = read("I need a website or online store for my hats. I am open to your ideas on layout, colours, and essential pages.", [ai("online store", "ordering"), ai("I am open to your ideas on layout, colours, and essential pages", "pages")]);
+    expect(points.filter((i) => i.topic === "ordering" || i.topic === "pages").every((i) => i.label === "unclear")).toBe(true);
+  });
+
+  it("reads a page list written as bullets", () => {
+    const pages = read("The website should have:\n- Home\n- Services\n- Portfolio\n- Contact\nThanks").points.filter((i) => i.topic === "pages");
+    expect(pages).toHaveLength(1);
+    expect(pages[0].label).toBe("confirmed");
+  });
+});
+
 describe("questions and hours", () => {
+  it("reads the size of the job from what is wanted now", () => {
+    expect(read("I need three Laravel websites built.", [], "website").out.site).toBe(false);
+    expect(read("I need a site like the two websites I sent.", [], "website").out.site).toBe(true);
+    expect(read("I need an online store for my hats. In future it may become a multi-vendor marketplace.", [], "platform").out.job).toBe("website");
+    expect(read("I need a multi-vendor marketplace for hats.", [], "platform").out.job).toBe("platform");
+    expect(read("Please completely redesign my existing website.", [], "repair").out.job).toBe("website");
+    expect(read("The slider is broken. I don't want a full redesign.", [], "repair").out.job).toBe("repair");
+  });
+
   it("does not ask about a cart the client already described", () => {
     const { out } = read("I need an online store where people add items to a shopping cart and pay online.");
     expect(out.questions.some((d) => /simple order form/.test(d.question))).toBe(false);

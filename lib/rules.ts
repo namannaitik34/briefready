@@ -28,7 +28,7 @@ const RULES: Rule[] = [
   { topic: "pages", kind: "vague", re: new RegExp(`\\b(?:\\d{1,2}|${NUMWORD})\\s?(?:to|-|–|or)\\s?(?:\\d{1,2}|${NUMWORD})[ -]?pages?\\b`, "gi") },
   { topic: "pages", kind: "fact", re: new RegExp(`\\b(?:\\d{1,3}|${NUMWORD}|single)[ -]?(?:web ?)?page(?:s|r)?\\b`, "gi") },
   { topic: "pages", kind: "fact", re: /\blanding page\b/gi },
-  { topic: "pages", kind: "fact", re: new RegExp(`\\b(?:${PAGE})(?:\\s*(?:,|&|/|\\band\\b)+\\s*(?:${PAGE})\\b){2,}(?:\\s+pages?)?`, "gi") },
+  { topic: "pages", kind: "fact", re: new RegExp(`\\b(?:${PAGE})(?:(?:\\s*(?:,|&|/|\\band\\b)|[ \\t]*\\n[ \\t]*[-•*])+\\s*(?:${PAGE})\\b){2,}(?:\\s+pages?)?`, "gi") },
 
   // Features
   { topic: "contact_form", kind: "fact", re: /\b(?:contact|enquiry|inquiry|feedback|lead|sign-?up|registration|admission|application|quote|join(?:ing)?)\s+form\b/gi },
@@ -80,8 +80,10 @@ export function findByRules(text: string): Candidate[] {
   for (const { topic, kind, re, needs } of RULES) {
     for (const m of text.matchAll(re)) {
       const lead = m[0].length - m[0].trimStart().length;
-      const quote = m[0].trim();
+      let quote = m[0].trim();
       const start = m.index + lead;
+      // "for the Hemp and Wool Association": a name does not stop at "and".
+      if (topic === "business" && /\b[A-Z][\w’'-]*$/.test(quote)) quote += text.slice(start + quote.length).match(/^ (?:and|&) [A-Z][\w’'-]*(?: [A-Z][\w’'-]*){1,5}/)?.[0] ?? "";
       if (needs && !needs.test(sentenceAround(text, start))) continue;
       out.push({ topic, kind, quote, start, source: "rules" });
     }
